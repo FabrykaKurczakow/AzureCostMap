@@ -1,0 +1,67 @@
+{
+  "billing_currency": "EUR",
+  "run_id": "run-0002",
+  "ts": "2026-12-17T10:00:00Z",
+  "previous_run_id": "run-0001",
+  "first_run": false,
+  "headline_from": 1200,
+  "headline_to": 1234.56,
+  "open_count": 4,
+  "new_amount": 40.25,
+  "reopened_amount": 0,
+  "resolved_amount": 9.75,
+  "other_amount": 4.06,
+  "new_count": 1,
+  "reopened_count": 0,
+  "resolved_count": 1,
+  "new_foreign_count": 0,
+  "reopened_foreign_count": 0,
+  "resolved_foreign_count": 0,
+  "new_context_count": 1,
+  "reopened_context_count": 0,
+  "resolved_context_count": 0,
+  "new": [
+    {
+      "kind": "reservation-waste",
+      "action": "review-reservation",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/<img src=x onerror=alert(1)>",
+      "savings_amount": 40.25,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0002",
+      "lookback": "2026-11",
+      "age_seconds": 0,
+      "stale": false,
+      "kept_by_tag": false
+    },
+    {
+      "kind": "savings-plan-context",
+      "action": "buy-savings-plan",
+      "target_resource_id": "synthetic://savings-plan/Shared/compute-savings-plan/P3Y",
+      "savings_amount": 1234.5,
+      "currency": "USD",
+      "source": "benefit-api",
+      "as_of_run": "run-0002",
+      "lookback": "Last60Days",
+      "age_seconds": 0,
+      "stale": false,
+      "kept_by_tag": false
+    }
+  ],
+  "reopened": [],
+  "resolved": [
+    {
+      "kind": "orphan",
+      "action": "delete",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-data/providers/Microsoft.Compute/disks/disk-orphan",
+      "savings_amount": 9.75,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "",
+      "age_seconds": 90000,
+      "stale": true,
+      "kept_by_tag": false
+    }
+  ]
+}

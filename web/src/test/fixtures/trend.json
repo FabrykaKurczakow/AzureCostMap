@@ -1,0 +1,142 @@
+{
+  "billing_currency": "EUR",
+  "environments": [
+    "prod",
+    "dev",
+    "<img src=x onerror=alert(1)>",
+    "staging",
+    "unknown",
+    "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية",
+    "test",
+    "qa",
+    "sandbox"
+  ],
+  "series": [
+    {
+      "month": "2026-10",
+      "total_amount": 9600,
+      "reservation_amount": 1805,
+      "by_environment": {
+        "prod": 6000,
+        "dev": 2000,
+        "<img src=x onerror=alert(1)>": 500,
+        "staging": 400,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 250,
+        "test": 300,
+        "qa": 100,
+        "sandbox": 50
+      },
+      "by_environment_reservation_amount": {
+        "prod": 1500,
+        "dev": 200,
+        "<img src=x onerror=alert(1)>": 50,
+        "staging": 40,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 10,
+        "sandbox": 5
+      },
+      "untracked": {
+        "count": 3,
+        "amount": 120,
+        "by_type": [
+          { "type": "microsoft.compute/disks", "count": 2, "amount": 100 },
+          { "type": "", "count": 1, "amount": 20 }
+        ]
+      },
+      "purchases_amount": 0
+    },
+    {
+      "month": "2026-11",
+      "total_amount": 14000,
+      "reservation_amount": 2673,
+      "by_environment": {
+        "prod": 9000,
+        "dev": 3000,
+        "<img src=x onerror=alert(1)>": 600,
+        "staging": 450,
+        "unknown": 550,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 260,
+        "test": -20,
+        "qa": 100,
+        "sandbox": 60
+      },
+      "by_environment_reservation_amount": {
+        "prod": 2000,
+        "dev": 250,
+        "<img src=x onerror=alert(1)>": 60,
+        "staging": 45,
+        "unknown": 300,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 12,
+        "sandbox": 6
+      },
+      "untracked": {
+        "count": 1235,
+        "amount": 412.6,
+        "by_type": [
+          { "type": "microsoft.storage/storageaccounts", "count": 1220, "amount": 318.35 },
+          { "type": "microsoft.compute/virtualmachines", "count": 15, "amount": 94.25 }
+        ]
+      },
+      "purchases_amount": 245.8
+    },
+    {
+      "month": "2026-12",
+      "total_amount": 1900,
+      "reservation_amount": 397,
+      "by_environment": {
+        "prod": 1200,
+        "dev": 400,
+        "<img src=x onerror=alert(1)>": 80,
+        "staging": 60,
+        "unknown": 72,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 30,
+        "test": 40,
+        "qa": 10,
+        "sandbox": 8
+      },
+      "by_environment_reservation_amount": {
+        "prod": 300,
+        "dev": 30,
+        "<img src=x onerror=alert(1)>": 8,
+        "staging": 6,
+        "unknown": 50,
+        "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 2,
+        "sandbox": 1
+      },
+      "untracked": {
+        "count": 2,
+        "amount": 15,
+        "by_type": [{ "type": "microsoft.network/publicipaddresses", "count": 2, "amount": 15 }]
+      },
+      "purchases_amount": 0,
+      "estimate": {
+        "total_amount": 14500,
+        "reservation_amount": 2800,
+        "by_environment": {
+          "prod": 9300,
+          "dev": 3100,
+          "<img src=x onerror=alert(1)>": 620,
+          "staging": 465,
+          "unknown": 333,
+          "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 232.5,
+          "test": 310,
+          "qa": 77.5,
+          "sandbox": 62
+        },
+        "by_environment_reservation_amount": {
+          "prod": 2100,
+          "dev": 240,
+          "<img src=x onerror=alert(1)>": 62,
+          "staging": 46,
+          "unknown": 331,
+          "Ünïcödé-環境-プロダクション-very-long-environment-name-العربية": 15,
+          "sandbox": 6
+        },
+        "data_through_day": 4,
+        "days_in_month": 31,
+        "usage_rate_per_day": 375.75,
+        "pending_reservation_amount": 0,
+        "pending_reservation_status": "previous-month-not-synced"
+      }
+    }
+  ]
+}

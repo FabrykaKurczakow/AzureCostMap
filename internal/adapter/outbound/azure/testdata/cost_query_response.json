@@ -1,0 +1,42 @@
+{
+  "id": "subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.CostManagement/query/...",
+  "name": "query-1",
+  "type": "Microsoft.CostManagement/query",
+  "properties": {
+    "nextLink": null,
+    "columns": [
+      { "name": "Cost", "type": "Number" },
+      { "name": "ResourceId", "type": "String" },
+      { "name": "ChargeType", "type": "String" },
+      { "name": "MeterCategory", "type": "String" },
+      { "name": "PricingModel", "type": "String" },
+      { "name": "Currency", "type": "String" }
+    ],
+    "rows": [
+      [
+        6420.35,
+        "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-Data/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg-data",
+        "Usage",
+        "Azure Database for PostgreSQL",
+        "OnDemand",
+        "EUR"
+      ],
+      [
+        2187.40,
+        "/providers/Microsoft.Capacity/reservationOrders/11112222-3333-4444-5555-666677778888",
+        "Purchase",
+        "",
+        "",
+        "EUR"
+      ],
+      [
+        12.34,
+        "",
+        "Usage",
+        "Bandwidth",
+        "OnDemand",
+        "EUR"
+      ]
+    ]
+  }
+}

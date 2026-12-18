@@ -1,0 +1,42 @@
+{
+  "billing_currency": "EUR",
+  "unevaluated": false,
+  "items": [
+    {
+      "kind": "under-reserved-resource",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/<img src=x onerror=alert(1)>",
+      "savings_amount": 120.4,
+      "currency": "EUR",
+      "source": "retail-estimate",
+      "as_of_run": "run-0001",
+      "lookback": "2026-11",
+      "age_seconds": 0,
+      "stale": false
+    },
+    {
+      "kind": "under-reserved-resource",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-data/providers/Microsoft.Compute/virtualMachines/vm-ünïcödé-ブルー-שלום-ابلغ-very-long-name-that-keeps-going-and-going-past-the-column-width",
+      "savings_amount": 30.1,
+      "currency": "EUR",
+      "source": "retail-estimate",
+      "as_of_run": "run-0000",
+      "lookback": "",
+      "age_seconds": 7200,
+      "stale": true
+    }
+  ],
+  "foreign_items": [
+    {
+      "kind": "under-reserved-resource",
+      "target_resource_id": "",
+      "savings_amount": 99,
+      "currency": "USD",
+      "source": "benefit-api",
+      "as_of_run": "run-0001",
+      "lookback": "Last60Days",
+      "age_seconds": 3000,
+      "stale": false
+    }
+  ],
+  "context_items": []
+}

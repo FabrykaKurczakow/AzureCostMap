@@ -1,0 +1,382 @@
+{
+ "billing_currency": "EUR",
+ "month": "2026-11",
+ "focus": {
+  "id": "subscription:00000000-0000-0000-0000-000000000001",
+  "kind": "subscription",
+  "name": "<img src=x onerror=alert(1)>",
+  "amount": 3701.74,
+  "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+  "parent_name": "00000000-0000-0000-0000-0000000000a0",
+  "child_count": 14,
+  "stub": false,
+  "shared_by": 0,
+  "meta": {
+   "type": "",
+   "sku": "",
+   "status": "",
+   "location": "",
+   "with_attachments_amount": null,
+   "attachments_as_of": null
+  },
+  "attachments": null
+ },
+ "ancestors": [
+  "tenant:00000000-0000-0000-0000-0000000000a0"
+ ],
+ "nodes": [
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web",
+   "kind": "resource-group",
+   "name": "rg-web",
+   "amount": 1056.55,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 6,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "kind": "resource-group",
+   "name": "RG-App",
+   "amount": 941.4,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 13,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "kind": "resource-group",
+   "name": "MC_aks-prod",
+   "amount": 639.85,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 23,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared",
+   "kind": "resource-group",
+   "name": "rg-shared",
+   "amount": 386.2,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 5,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-api",
+   "kind": "resource-group",
+   "name": "rg-api",
+   "amount": 295.35,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 3,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net",
+   "kind": "resource-group",
+   "name": "rg-net",
+   "amount": 132.62,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 9,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-batch",
+   "kind": "resource-group",
+   "name": "rg-batch",
+   "amount": 106.15,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 3,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-backup",
+   "kind": "resource-group",
+   "name": "rg-backup",
+   "amount": 71.2,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 1,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-monitor",
+   "kind": "resource-group",
+   "name": "rg-monitor",
+   "amount": 38.55,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 2,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-dns",
+   "kind": "resource-group",
+   "name": "rg-dns",
+   "amount": 12.3,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 2,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-jobs",
+   "kind": "resource-group",
+   "name": "rg-jobs",
+   "amount": 8.75,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 1,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c1",
+   "kind": "resource",
+   "name": "reservation-waste/00000000-0000-0000-0000-0000000000c1",
+   "amount": 6.4,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "synthetic",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod",
+   "kind": "resource-group",
+   "name": "rg-aks-prod",
+   "amount": 6.05,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 3,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c2",
+   "kind": "resource",
+   "name": "reservation-waste/00000000-0000-0000-0000-0000000000c2",
+   "amount": 0.37,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "synthetic",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  }
+ ],
+ "edges": [
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-api",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-batch",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-backup",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-monitor",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-dns",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-jobs",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource:synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c1",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "subscription:00000000-0000-0000-0000-000000000001",
+   "target": "resource:synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c2",
+   "type": "contains",
+   "props": {}
+  }
+ ],
+ "rest": null
+}

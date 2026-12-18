@@ -1,0 +1,24 @@
+{
+  "value": [
+    {
+      "properties": {
+        "reservationId": "res-1",
+        "reservedHours": 24.0,
+        "usedHours": 24.0,
+        "avgUtilizationPercentage": 100.0,
+        "skuName": "Standard_B4ms",
+        "usageDate": "2026-05-01T00:00:00Z"
+      }
+    },
+    {
+      "properties": {
+        "reservationId": "res-1",
+        "reservedHours": 24.0,
+        "usedHours": 12.0,
+        "avgUtilizationPercentage": 50.0,
+        "skuName": "Standard_B4ms",
+        "usageDate": "2026-05-02T00:00:00Z"
+      }
+    }
+  ]
+}

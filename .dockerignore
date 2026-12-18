@@ -1,0 +1,14 @@
+# Keep secrets and local data out of the build context (COPY . .).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+.git
+/data/
+/bin/
+web/node_modules/
+web/dist/app
+**/*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,33 @@
+{
+  "value": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000055/providers/Microsoft.CostManagement/benefitRecommendations/0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "SavingsPlan",
+      "name": "0000000000000000000000000000000000000000000000000000000000000001",
+      "properties": {
+        "armSkuName": "Compute_Savings_Plan",
+        "commitmentGranularity": "Hourly",
+        "costWithoutBenefit": 3750.5,
+        "currencyCode": "USD",
+        "firstConsumptionDate": "2026-01-01T00:00:00Z",
+        "lastConsumptionDate": "2026-03-01T23:00:00Z",
+        "lookBackPeriod": "Last60Days",
+        "recommendationDetails": {
+          "averageUtilizationPercentage": 96.0,
+          "benefitCost": 1980.0,
+          "commitmentAmount": 1.375,
+          "coveragePercentage": 91.5,
+          "overageCost": 120.25,
+          "savingsAmount": 1650.25,
+          "savingsPercentage": 44.0,
+          "totalCost": 2100.25,
+          "wastageCost": 79.2
+        },
+        "scope": "Shared",
+        "term": "P3Y",
+        "totalHours": 1440
+      },
+      "type": "Microsoft.CostManagement/benefitRecommendations"
+    }
+  ]
+}

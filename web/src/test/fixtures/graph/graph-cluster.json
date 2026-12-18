@@ -1,0 +1,526 @@
+{
+ "billing_currency": "EUR",
+ "month": "2026-11",
+ "focus": {
+  "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.containerservice/managedclusters/aks-prod",
+  "kind": "resource",
+  "name": "aks-prod",
+  "amount": 0,
+  "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod",
+  "parent_name": "rg-aks-prod",
+  "child_count": 0,
+  "stub": false,
+  "shared_by": 0,
+  "meta": {
+   "type": "microsoft.containerservice/managedclusters",
+   "sku": "Base",
+   "status": "live",
+   "location": "westeurope",
+   "with_attachments_amount": 645.9,
+   "attachments_as_of": "2026-12-01T08:30:00Z"
+  },
+  "attachments": {
+   "own_amount": 0,
+   "with_attachments_amount": 645.9,
+   "by_type": {
+    "has_node_pool": 380.4,
+    "manages_rg": 182.45,
+    "in_lb_pool": 36.5,
+    "attaches_disk": 40.5,
+    "private_link_to": 6.05
+   },
+   "shared": [],
+   "rest": {
+    "count": 9,
+    "amount": 2.85
+   },
+   "as_of": "2026-12-01T08:30:00Z"
+  }
+ },
+ "ancestors": [
+  "tenant:00000000-0000-0000-0000-0000000000a0",
+  "subscription:00000000-0000-0000-0000-000000000001",
+  "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod"
+ ],
+ "nodes": [
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "kind": "resource",
+   "name": "vmss-system",
+   "amount": 288.0,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/virtualmachinescalesets",
+    "sku": "Standard_B4s_v2",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system-old",
+   "kind": "resource",
+   "name": "vmss-system-old",
+   "amount": 141.6,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/virtualmachinescalesets",
+    "sku": "Standard_B4s_v2",
+    "status": "archived",
+    "location": "westeurope",
+    "untracked": "deleted",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+   "kind": "resource",
+   "name": "vmss-user",
+   "amount": 92.4,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/virtualmachinescalesets",
+    "sku": "Standard_B2ls_v2",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes",
+   "kind": "resource",
+   "name": "kubernetes",
+   "amount": 21.9,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.network/loadbalancers",
+    "sku": "Standard",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user-old",
+   "kind": "resource",
+   "name": "vmss-user-old",
+   "amount": 18.3,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/virtualmachinescalesets",
+    "sku": "Standard_B2ls_v2",
+    "status": "archived",
+    "location": "westeurope",
+    "untracked": "deleted",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes-ilb",
+   "kind": "resource",
+   "name": "kubernetes-ilb",
+   "amount": 14.6,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.network/loadbalancers",
+    "sku": "Standard",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-1",
+   "kind": "resource",
+   "name": "pvc-1",
+   "amount": 12.4,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "StandardSSD_ZRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-2",
+   "kind": "resource",
+   "name": "pvc-2",
+   "amount": 12.1,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "StandardSSD_ZRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-3",
+   "kind": "resource",
+   "name": "pvc-3",
+   "amount": 9.8,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "StandardSSD_ZRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-01",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-01",
+   "amount": 7.7,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-4",
+   "kind": "resource",
+   "name": "pvc-4",
+   "amount": 6.2,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "StandardSSD_ZRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.network/privateendpoints/pe-aks-prod",
+   "kind": "resource",
+   "name": "pe-aks-prod",
+   "amount": 6.05,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod",
+   "parent_name": "rg-aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.network/privateendpoints",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-02",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-02",
+   "amount": 5.25,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/publicipaddresses/pip-k8s-outbound",
+   "kind": "resource",
+   "name": "pip-k8s-outbound",
+   "amount": 3.65,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.network/publicipaddresses",
+    "sku": "Standard",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-5",
+   "kind": "resource",
+   "name": "pvc-5",
+   "amount": 3.1,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "parent_name": "MC_aks-prod",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "StandardSSD_ZRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "kind": "resource-group",
+   "name": "MC_aks-prod",
+   "amount": 0,
+   "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+   "parent_name": "<img src=x onerror=alert(1)>",
+   "child_count": 0,
+   "stub": true,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  }
+ ],
+ "edges": [
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system-old",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user-old",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes-ilb",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-1",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-2",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-3",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-01",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-4",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-02",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/publicipaddresses/pip-k8s-outbound",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-5",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-1",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 0,
+    "caching": "ReadOnly"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-2",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 1,
+    "caching": "ReadOnly"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-3",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 2,
+    "caching": "ReadOnly"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-4",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 0,
+    "caching": "ReadOnly"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes",
+   "type": "in_lb_pool",
+   "props": {
+    "pool": "kubernetes"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes-ilb",
+   "type": "in_lb_pool",
+   "props": {
+    "pool": "kubernetes"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes",
+   "type": "in_lb_pool",
+   "props": {
+    "pool": "kubernetes"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.network/privateendpoints/pe-aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.containerservice/managedclusters/aks-prod",
+   "type": "private_link_to",
+   "props": {}
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.containerservice/managedclusters/aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+   "type": "has_node_pool",
+   "props": {}
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.containerservice/managedclusters/aks-prod",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+   "type": "has_node_pool",
+   "props": {}
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.containerservice/managedclusters/aks-prod",
+   "target": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod",
+   "type": "manages_rg",
+   "props": {}
+  }
+ ],
+ "rest": null
+}

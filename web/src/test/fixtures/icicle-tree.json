@@ -1,0 +1,155 @@
+{
+  "billing_currency": "EUR",
+  "name": "Tenant",
+  "level": "tenant",
+  "amount": 1200,
+  "meter_detail": "synced",
+  "children": [
+    {
+      "name": "prod",
+      "level": "environment",
+      "amount": 900,
+      "pct": 75,
+      "children": [
+        {
+          "name": "web",
+          "level": "solution",
+          "amount": 900,
+          "pct": 100,
+          "children": [
+            {
+              "name": "frontend",
+              "level": "component",
+              "amount": 900,
+              "pct": 100,
+              "children": [
+                {
+                  "name": "<img src=x onerror=alert(1)>",
+                  "level": "resource",
+                  "amount": 899.5,
+                  "pct": 99.94444444444444,
+                  "type": "microsoft.compute/virtualmachines",
+                  "resource_group": "rg-web",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/virtualmachines/vm-1",
+                  "sku": "Standard_D2s_v5",
+                  "children": [
+                    {
+                      "name": "compute",
+                      "level": "category",
+                      "amount": 899.5,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "D2s v5",
+                          "level": "meter",
+                          "amount": 899,
+                          "pct": 99.94441356309061,
+                          "kind": "meter",
+                          "sub_category": "Dsv5 Series",
+                          "meter": "D2s v5"
+                        },
+                        {
+                          "name": "Data Transfer Out",
+                          "level": "meter",
+                          "amount": 0.5,
+                          "pct": 0.05558643690939411,
+                          "kind": "meter",
+                          "sub_category": "Standard",
+                          "meter": "Data Transfer Out"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "vm-small",
+                  "level": "resource",
+                  "amount": 0.5,
+                  "pct": 0.05555555555555555,
+                  "type": "microsoft.compute/virtualmachines",
+                  "resource_group": "rg-web",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/virtualmachines/vm-small",
+                  "children": [
+                    {
+                      "name": "compute",
+                      "level": "category",
+                      "amount": 0.5,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "B1ls",
+                          "level": "meter",
+                          "amount": 0.5,
+                          "pct": 100,
+                          "kind": "meter",
+                          "sub_category": "BS Series",
+                          "meter": "B1ls"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dev",
+      "level": "environment",
+      "amount": 300,
+      "pct": 25,
+      "children": [
+        {
+          "name": "api",
+          "level": "solution",
+          "amount": 300,
+          "pct": 100,
+          "children": [
+            {
+              "name": "svc",
+              "level": "component",
+              "amount": 310,
+              "pct": 103.33333333333334,
+              "children": [
+                {
+                  "name": "Хранилище-東京-مخزن-a-very-long-storage-account-name-that-keeps-going-and-going-beyond-the-column",
+                  "level": "resource",
+                  "amount": 310,
+                  "pct": 100,
+                  "type": "microsoft.storage/storageaccounts",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-store/providers/microsoft.storage/storageaccounts/st1",
+                  "children": [
+                    {
+                      "name": "storage",
+                      "level": "category",
+                      "amount": 310,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "Hot LRS Data Stored",
+                          "level": "meter",
+                          "amount": 310,
+                          "pct": 100,
+                          "kind": "meter",
+                          "sub_category": "Blob Storage",
+                          "meter": "Hot LRS Data Stored"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            { "name": "credit", "level": "component", "amount": -10 }
+          ]
+        }
+      ]
+    },
+    { "name": "tiny-a", "level": "environment", "amount": 2, "pct": 0.16666666666666666 },
+    { "name": "tiny-b", "level": "environment", "amount": 3, "pct": 0.25 },
+    { "name": "idle", "level": "environment", "amount": 0 },
+    { "name": "refunds", "level": "environment", "amount": -5 }
+  ]
+}

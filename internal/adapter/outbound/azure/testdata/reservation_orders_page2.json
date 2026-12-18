@@ -1,0 +1,15 @@
+{
+  "value": [
+    {
+      "name": "ORD-DDDD2222",
+      "properties": {
+        "displayName": "D2s_v3 reservation",
+        "provisioningState": "Succeeded",
+        "billingScopeId": "/subscriptions/00000000-0000-0000-0000-0000000000CC",
+        "createdDateTime": "2025-11-15T18:30:00.125000Z",
+        "benefitStartTime": "2025-11-15T18:29:57.6250000Z",
+        "expiryDate": "2026-11-15"
+      }
+    }
+  ]
+}

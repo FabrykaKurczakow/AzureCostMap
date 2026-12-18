@@ -1,0 +1,101 @@
+{
+  "billing_currency": "EUR",
+  "total_amount": 53.5,
+  "items": [
+    {
+      "kind": "reservation-waste",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/<img src=x onerror=alert(1)>",
+      "savings_amount": 40.25,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "2026-11",
+      "age_seconds": 0,
+      "stale": false
+    },
+    {
+      "kind": "orphan",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-data/providers/Microsoft.Compute/disks/disk-orphan",
+      "savings_amount": 9.75,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "",
+      "age_seconds": 0,
+      "stale": false
+    },
+    {
+      "kind": "orphan",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000002/providers/Microsoft.Network/publicIPAddresses/pip-loose",
+      "savings_amount": 3.5,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "",
+      "age_seconds": 0,
+      "stale": false
+    }
+  ],
+  "foreign_items": [],
+  "context_items": [
+    {
+      "kind": "savings-plan-context",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001",
+      "savings_amount": 1234.5,
+      "currency": "USD",
+      "source": "benefit-api",
+      "as_of_run": "run-0001",
+      "lookback": "Last60Days",
+      "age_seconds": 90000,
+      "stale": false
+    }
+  ],
+  "degraded": ["disk-retier", "orphan"],
+  "rollup": [
+    {
+      "subscription": "00000000-0000-0000-0000-000000000001",
+      "subscription_name": "Production",
+      "amount": 50,
+      "resource_groups": [
+        {
+          "name": "rg-web",
+          "amount": 40.25,
+          "resources": [
+            {
+              "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/<img src=x onerror=alert(1)>",
+              "amount": 40.25
+            }
+          ]
+        },
+        {
+          "name": "rg-data",
+          "amount": 9.75,
+          "resources": [
+            {
+              "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-data/providers/Microsoft.Compute/disks/disk-orphan",
+              "amount": 9.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subscription": "00000000-0000-0000-0000-000000000002",
+      "subscription_name": "",
+      "amount": 3.5,
+      "resource_groups": [
+        {
+          "name": "",
+          "amount": 3.5,
+          "resources": [
+            {
+              "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000002/providers/Microsoft.Network/publicIPAddresses/pip-loose",
+              "amount": 3.5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unevaluated": false
+}

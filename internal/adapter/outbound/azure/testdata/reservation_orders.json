@@ -1,0 +1,48 @@
+{
+  "value": [
+    {
+      "name": "ORD-AAAA1111",
+      "properties": {
+        "displayName": "B4ms reservation",
+        "provisioningState": "Succeeded",
+        "billingScopeId": "/subscriptions/00000000-0000-0000-0000-0000000000AA",
+        "createdDateTime": "2025-10-01T09:00:00.250000Z",
+        "benefitStartTime": "2025-10-01T08:59:58.1250000Z",
+        "expiryDate": "2026-10-01"
+      }
+    },
+    {
+      "name": "ORD-CANCELLED",
+      "properties": {
+        "displayName": "cancelled order, live during the window",
+        "provisioningState": "Cancelled",
+        "billingScopeId": "/subscriptions/00000000-0000-0000-0000-0000000000BB",
+        "createdDateTime": "2025-11-01T12:00:00.7500000Z",
+        "benefitStartTime": "2025-11-01T11:59:58.250000Z",
+        "expiryDate": "2026-11-01"
+      }
+    },
+    {
+      "name": "ORD-EXPIRED",
+      "properties": {
+        "displayName": "expired before the window",
+        "provisioningState": "Cancelled",
+        "billingScopeId": "/subscriptions/00000000-0000-0000-0000-0000000000BB",
+        "createdDateTime": "2025-04-30T10:00:00.1234567Z",
+        "benefitStartTime": "2025-04-30T10:00:00.1234567Z",
+        "expiryDate": "2026-04-30"
+      }
+    },
+    {
+      "name": "ORD-FUTURE",
+      "properties": {
+        "displayName": "created after the window",
+        "provisioningState": "Succeeded",
+        "billingScopeId": "/subscriptions/00000000-0000-0000-0000-0000000000BB",
+        "createdDateTime": "2026-06-01T09:00:00.5Z",
+        "benefitStartTime": "2026-06-01T09:00:00.5Z",
+        "expiryDate": "2027-06-01"
+      }
+    }
+  ]
+}

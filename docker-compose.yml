@@ -1,0 +1,106 @@
+networks:
+  azurecostmap-net:
+    driver: bridge
+
+# Shared by the app services. Compose interpolates the WHOLE file even for services whose
+# profile is not selected, so a required variable in one service is required by every
+# `docker compose` command (scripts/pre-push.sh supplies a placeholder for neo4j-test).
+x-app: &app
+  build: .
+  networks:
+    - azurecostmap-net
+  # Optional so a fresh clone can also pass the settings through the shell.
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    AZURECOSTMAP_NEO4J_URI: bolt://neo4j:7687
+    NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}
+    AZURECOSTMAP_LOG_LEVEL: info
+    # Certificate auth when AZURE_CERT_FILE names a host file (mounted below); otherwise
+    # empty, so AZURE_CLIENT_SECRET from .env is used.
+    AZURE_CLIENT_CERTIFICATE_PATH: ${AZURE_CERT_FILE:+/etc/azurecostmap/azure-sp.pem}
+  # /dev/null stands in for the cert when AZURE_CERT_FILE is unset (client-secret setup),
+  # since a bind mount of a missing host path would create a directory.
+  volumes:
+    - ${AZURE_CERT_FILE:-/dev/null}:/etc/azurecostmap/azure-sp.pem:ro
+  depends_on:
+    neo4j:
+      condition: service_healthy
+
+services:
+  neo4j:
+    image: neo4j:2026.10-community
+    networks:
+      - azurecostmap-net
+    # Host ports bind to loopback only. Defaults are Neo4j's standard 7474/7687; override
+    # NEO4J_HTTP_PORT / NEO4J_BOLT_PORT in .env if another stack holds them.
+    # Container-internal stays 7474/7687 (bolt://neo4j:7687 unchanged).
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Throwaway Neo4j for the integration tests run by scripts/pre-push.sh (CI starts an
+  # equivalent service container on the same port). Separate host
+  # port (7689) and an isolated volume so it can NEVER share data with the dev `neo4j`
+  # service (7687 or NEO4J_BOLT_PORT) — the integration tests wipe their target DB, and
+  # they must only ever target a disposable instance. Holds only test data; safe to
+  # wipe/reset. Because compose interpolates the whole file, any command needs
+  # NEO4J_PASSWORD set (any value) even though this service ignores it:
+  #   NEO4J_PASSWORD=x docker compose --profile test up -d neo4j-test
+  neo4j-test:
+    profiles: ["test"]
+    image: neo4j:2026.10-community
+    networks:
+      - azurecostmap-net
+    ports:
+      - "127.0.0.1:7689:7687"
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_TEST_PASSWORD:-azurecostmaptest}
+    volumes:
+      - neo4j_test_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # The app services build cmd/azurecostmap and run against the compose Neo4j. The
+  # binary is env-first (no config file required). Azure credentials: set AZURE_TENANT_ID
+  # and AZURE_CLIENT_ID plus EITHER AZURE_CERT_FILE (host path to a PEM with cert and
+  # unencrypted key) OR AZURE_CLIENT_SECRET. The Neo4j URI is overridden to the in-network
+  # hostname regardless of the host-facing AZURECOSTMAP_NEO4J_URI in .env. Run with:
+  #   docker compose --profile app up --build
+  azurecostmap-api:
+    <<: *app
+    profiles: ["app"]
+    command: ["serve", "--addr", ":8080"]
+    # Loopback only; override API_PORT in .env if another stack holds 8080. Container-internal
+    # stays 8080 (the serve --addr above).
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+
+  # On-demand sync (ARG -> Neo4j). Cost ingest needs a month; arguments after the service
+  # name replace `command`, so pass the subcommand too:
+  #   docker compose --profile app run --rm azurecostmap-sync sync --month YYYY-MM
+  azurecostmap-sync:
+    <<: *app
+    profiles: ["app"]
+    command: ["sync"]
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_test_data:

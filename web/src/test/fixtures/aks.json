@@ -1,0 +1,55 @@
+{
+  "billing_currency": "EUR",
+  "unevaluated": false,
+  "items": [
+    {
+      "kind": "orphan",
+      "action": "review-aks",
+      "target_resource_id": "/subscriptions/sub-a/resourcegroups/mc_rg-aks_aks-example_westeurope/providers/microsoft.compute/disks/pvc-0000aaaa",
+      "savings_amount": 4.61,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "2026-12",
+      "age_seconds": 3600,
+      "stale": false,
+      "detail": {
+        "managed_by": "",
+        "disk_state": "Unattached",
+        "last_ownership_update_time": "",
+        "unattached_days": 41.2,
+        "cost_line_count": 1,
+        "guidance": "advisory only: managed by AKS cluster aks-example; check the PersistentVolumeClaim in Kubernetes and delete it there if unused, not in the portal",
+        "bill_amount": 4.61,
+        "reservation_lines": 0,
+        "savings_plan_lines": 0,
+        "pvc_namespace": "team-a",
+        "pvc_name": "data-db-0"
+      },
+      "aks_cluster": "aks-example"
+    },
+    {
+      "kind": "orphan",
+      "action": "review-aks",
+      "target_resource_id": "/subscriptions/sub-a/resourcegroups/mc_rg-aks_aks-example_westeurope/providers/microsoft.network/publicipaddresses/kubernetes-0000bbbb",
+      "savings_amount": 3.1,
+      "currency": "EUR",
+      "source": "graph",
+      "as_of_run": "run-0001",
+      "lookback": "2026-12",
+      "age_seconds": 3600,
+      "stale": false,
+      "detail": {
+        "sku_name": "Standard",
+        "cost_line_count": 1,
+        "guidance": "advisory only: managed by AKS cluster aks-example; check the Kubernetes object that owns it (e.g. a Service of type LoadBalancer) and remove it there if unused, not in the portal",
+        "bill_amount": 3.1,
+        "reservation_lines": 0,
+        "savings_plan_lines": 0
+      },
+      "aks_cluster": "aks-example"
+    }
+  ],
+  "foreign_items": [],
+  "context_items": []
+}

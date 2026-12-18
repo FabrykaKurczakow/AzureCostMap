@@ -1,0 +1,70 @@
+{
+  "billing_currency": "EUR",
+  "orders": [
+    {
+      "order_id": "1a2b3c4d-0000-4000-8000-000000000001",
+      "short_id": "1a2b3c4d",
+      "sku": "Standard_D4s_v5",
+      "currency": "EUR",
+      "months": [
+        {
+          "billing_period": "2026-09",
+          "purchase_amount": 120,
+          "used_amount": 120,
+          "waste_amount": 0,
+          "util_pct": 100
+        },
+        {
+          "billing_period": "2026-11",
+          "purchase_amount": 120,
+          "used_amount": 90.0999,
+          "waste_amount": 29.9001,
+          "util_pct": 75.08325
+        }
+      ]
+    },
+    {
+      "order_id": "5e6f7a8b-0000-4000-8000-000000000002",
+      "short_id": "5e6f7a8b",
+      "sku": "Standard_D4s_v5",
+      "currency": "EUR",
+      "months": [
+        {
+          "billing_period": "2026-11",
+          "purchase_amount": 60,
+          "used_amount": 0,
+          "waste_amount": 60,
+          "util_pct": 0
+        }
+      ]
+    },
+    {
+      "order_id": "9c0d1e2f-0000-4000-8000-000000000003",
+      "short_id": "9c0d1e2f",
+      "sku": "Standard_E8s_v5",
+      "currency": "EUR",
+      "months": [
+        {
+          "billing_period": "2026-10",
+          "purchase_amount": 200,
+          "used_amount": 199.86,
+          "waste_amount": 0.14,
+          "util_pct": 99.93
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "billing_period": "2026-11",
+    "by_currency": [
+      {
+        "currency": "EUR",
+        "orders": 2,
+        "purchase_amount": 180,
+        "used_amount": 90.0999,
+        "waste_amount": 89.9001,
+        "util_pct": 50.0555
+      }
+    ]
+  }
+}

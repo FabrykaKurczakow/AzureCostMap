@@ -1,0 +1,607 @@
+{
+ "cost": 0,
+ "timespan": "...",
+ "interval": "PT1M",
+ "value": [
+  {
+   "name": {
+    "value": "Data Disk IOPS Consumed Percentage"
+   },
+   "unit": "Percent",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "0"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 1.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 2.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 3.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 4.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 5.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 6.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 7.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 8.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 9.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 10.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 11.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 12.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 13.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 14.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 15.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 16.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 17.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 18.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 19.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 20.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": {
+    "value": "Data Disk IOPS Consumed Percentage"
+   },
+   "unit": "Percent",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "1"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 51.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 52.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 53.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 54.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 55.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 56.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 57.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 58.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 59.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 60.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 61.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 62.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 63.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 64.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 65.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 66.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 67.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 68.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 69.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 70.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": {
+    "value": "Data Disk Bandwidth Consumed Percentage"
+   },
+   "unit": "Percent",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "0"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 1.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 2.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 3.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 4.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 5.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 6.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 7.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 8.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 9.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 10.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 11.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 12.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 13.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 14.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 15.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 16.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 17.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 18.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 19.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 20.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": {
+    "value": "Data Disk Bandwidth Consumed Percentage"
+   },
+   "unit": "Percent",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "1"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 51.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 52.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 53.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 54.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 55.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 56.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 57.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 58.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 59.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 60.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 61.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 62.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 63.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 64.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 65.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 66.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 67.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 68.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 69.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 70.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": {
+    "value": "Data Disk Target IOPS"
+   },
+   "unit": "Percent",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "0"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 5000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 5000.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": {
+    "value": "Data Disk Target IOPS"
+   },
+   "unit": "Count",
+   "timeseries": [
+    {
+     "metadatavalues": [
+      {
+       "name": {
+        "value": "lun"
+       },
+       "value": "1"
+      }
+     ],
+     "data": [
+      {
+       "timeStamp": "2026-06-01T00:00:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:01:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:02:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:03:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:04:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:05:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:06:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:07:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:08:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:09:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:10:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:11:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:12:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:13:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:14:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:15:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:16:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:17:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:18:00Z",
+       "maximum": 3000.0
+      },
+      {
+       "timeStamp": "2026-06-01T00:19:00Z",
+       "maximum": 3000.0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

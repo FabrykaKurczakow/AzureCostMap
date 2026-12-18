@@ -1,0 +1,116 @@
+{
+  "value": [
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_DS1_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "DSv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "1"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_DS2_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "DSv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "2"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_DS3_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "DSv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "4"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_DS4_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "DSv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "8"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_DS5_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "DSv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "16"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_D1_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Dv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "1"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_D2_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Dv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "2"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_D3_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Dv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "4"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_D4_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Dv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "8"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_D5_v2",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Dv2 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "16"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_E2s_v4",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Esv4 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "1"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_E4s_v4",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Esv4 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "2"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_E2_v4",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Ev4 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "1"}
+      ]
+    },
+    {
+      "resourceType": "VirtualMachines",
+      "name": "Standard_E4_v4",
+      "skuProperties": [
+        {"name": "ReservationsAutofitGroup", "value": "Ev4 Series"},
+        {"name": "ReservationsAutofitRatio", "value": "2"}
+      ]
+    }
+  ]
+}
