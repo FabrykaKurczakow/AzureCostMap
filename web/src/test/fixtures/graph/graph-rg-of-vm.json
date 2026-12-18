@@ -1,0 +1,145 @@
+{
+ "billing_currency": "EUR",
+ "month": "2026-11",
+ "focus": {
+  "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+  "kind": "resource-group",
+  "name": "RG-App",
+  "amount": 941.4,
+  "parent_id": "subscription:00000000-0000-0000-0000-000000000001",
+  "parent_name": "<img src=x onerror=alert(1)>",
+  "child_count": 13,
+  "stub": false,
+  "shared_by": 0,
+  "meta": {
+   "type": "",
+   "sku": "",
+   "status": "live",
+   "location": "westeurope",
+   "with_attachments_amount": null,
+   "attachments_as_of": null
+  },
+  "attachments": null
+ },
+ "ancestors": [
+  "tenant:00000000-0000-0000-0000-0000000000a0",
+  "subscription:00000000-0000-0000-0000-000000000001"
+ ],
+ "nodes": [
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+   "kind": "resource",
+   "name": "vm-app-01",
+   "amount": 312.4,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "parent_name": "RG-App",
+   "child_count": 3,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "microsoft.compute/virtualmachines",
+    "sku": "Standard_D2s_v5",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": 500.15,
+    "attachments_as_of": "2026-12-01T08:30:00Z"
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-01",
+   "kind": "resource",
+   "name": "data-app-01",
+   "amount": 118.6,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "parent_name": "RG-App",
+   "child_count": 1,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "Premium_LRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-02",
+   "kind": "resource",
+   "name": "data-app-02",
+   "amount": 59.3,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "parent_name": "RG-App",
+   "child_count": 1,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "Premium_LRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/os-app-01",
+   "kind": "resource",
+   "name": "os-app-01",
+   "amount": 9.85,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "parent_name": "RG-App",
+   "child_count": 1,
+   "stub": true,
+   "shared_by": 1,
+   "meta": {
+    "type": "microsoft.compute/disks",
+    "sku": "Premium_LRS",
+    "status": "live",
+    "location": "westeurope",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  }
+ ],
+ "edges": [
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-02",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 1,
+    "caching": "None"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-01",
+   "type": "attaches_disk",
+   "props": {
+    "lun": 0,
+    "caching": "None"
+   }
+  },
+  {
+   "source": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/os-app-01",
+   "type": "attaches_disk",
+   "props": {
+    "lun": -1,
+    "caching": "ReadWrite"
+   }
+  }
+ ],
+ "rest": {
+  "count": 12,
+  "amount": 629.0
+ }
+}

@@ -1,0 +1,34 @@
+{
+  "value": [
+    {
+      "properties": {
+        "reservationId": "res-1",
+        "skuName": "Standard_B4ms",
+        "reservedHours": 24.0,
+        "usedHours": 18.0,
+        "instanceId": "/subscriptions/AA/resourceGroups/RG/providers/Microsoft.Compute/virtualMachines/VM-App-01",
+        "usageDate": "2026-05-01T00:00:00Z"
+      }
+    },
+    {
+      "properties": {
+        "reservationId": "res-1",
+        "skuName": "Standard_B4ms",
+        "reservedHours": 24.0,
+        "usedHours": 6.0,
+        "instanceId": "/subscriptions/AA/resourceGroups/RG/providers/Microsoft.Compute/virtualMachines/vm-app-01",
+        "usageDate": "2026-05-02T00:00:00Z"
+      }
+    },
+    {
+      "properties": {
+        "reservationId": "res-1",
+        "skuName": "Standard_B4ms",
+        "reservedHours": 24.0,
+        "usedHours": 12.0,
+        "instanceId": "/subscriptions/AA/resourceGroups/RG/providers/Microsoft.Compute/virtualMachines/vm-app-02",
+        "usageDate": "2026-05-01T00:00:00Z"
+      }
+    }
+  ]
+}

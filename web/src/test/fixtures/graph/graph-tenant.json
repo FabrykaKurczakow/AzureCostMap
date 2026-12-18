@@ -1,0 +1,181 @@
+{
+ "billing_currency": "EUR",
+ "month": "2026-11",
+ "focus": {
+  "id": "tenant:00000000-0000-0000-0000-0000000000a0",
+  "kind": "tenant",
+  "name": "00000000-0000-0000-0000-0000000000a0",
+  "amount": 4439.236,
+  "parent_id": "",
+  "parent_name": "",
+  "child_count": 6,
+  "stub": false,
+  "shared_by": 0,
+  "meta": {
+   "type": "",
+   "sku": "",
+   "status": "",
+   "location": "",
+   "with_attachments_amount": null,
+   "attachments_as_of": null
+  },
+  "attachments": null
+ },
+ "ancestors": [],
+ "nodes": [
+  {
+   "id": "subscription:00000000-0000-0000-0000-000000000001",
+   "kind": "subscription",
+   "name": "<img src=x onerror=alert(1)>",
+   "amount": 3701.74,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 14,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "subscription:00000000-0000-0000-0000-000000000003",
+   "kind": "subscription",
+   "name": "Ŝubskrypcja-analityczna — 東京リージョン · Zażółć gęślą jaźń · ü̈ñíçødé ✓ with a deliberately very long display name that must never be truncated in the panel",
+   "amount": 393.29,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 2,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/providers/microsoft.billingbenefits/savingsplanorders/00000000-0000-0000-0000-0000000000b0",
+   "kind": "resource",
+   "name": "/providers/microsoft.billingbenefits/savingsplanorders/00000000-0000-0000-0000-0000000000b0",
+   "amount": 212.5,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "purchase",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "subscription:00000000-0000-0000-0000-000000000002",
+   "kind": "subscription",
+   "name": "contoso-dev",
+   "amount": 131.7,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 2,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "subscription:00000000-0000-0000-0000-000000000004",
+   "kind": "subscription",
+   "name": "contoso-sandbox",
+   "amount": 0.006,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 1,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "subscription:00000000-0000-0000-0000-000000000005",
+   "kind": "subscription",
+   "name": "contoso-test",
+   "amount": 0.0,
+   "parent_id": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "parent_name": "00000000-0000-0000-0000-0000000000a0",
+   "child_count": 1,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "",
+    "sku": "",
+    "status": "",
+    "location": "",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  }
+ ],
+ "edges": [
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "subscription:00000000-0000-0000-0000-000000000001",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "subscription:00000000-0000-0000-0000-000000000003",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "resource:/providers/microsoft.billingbenefits/savingsplanorders/00000000-0000-0000-0000-0000000000b0",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "subscription:00000000-0000-0000-0000-000000000002",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "subscription:00000000-0000-0000-0000-000000000004",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "tenant:00000000-0000-0000-0000-0000000000a0",
+   "target": "subscription:00000000-0000-0000-0000-000000000005",
+   "type": "contains",
+   "props": {}
+  }
+ ],
+ "rest": null
+}

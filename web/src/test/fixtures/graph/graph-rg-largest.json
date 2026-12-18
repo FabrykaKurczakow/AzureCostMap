@@ -1,0 +1,426 @@
+{
+ "billing_currency": "EUR",
+ "month": "2026-11",
+ "focus": {
+  "id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+  "kind": "resource-group",
+  "name": "rg-dbx-managed",
+  "amount": 60.39,
+  "parent_id": "subscription:00000000-0000-0000-0000-000000000003",
+  "parent_name": "Ŝubskrypcja-analityczna — 東京リージョン · Zażółć gęślą jaźń · ü̈ñíçødé ✓ with a deliberately very long display name that must never be truncated in the panel",
+  "child_count": 38,
+  "stub": false,
+  "shared_by": 0,
+  "meta": {
+   "type": "",
+   "sku": "",
+   "status": "live",
+   "location": "westeurope",
+   "with_attachments_amount": null,
+   "attachments_as_of": null
+  },
+  "attachments": null
+ },
+ "ancestors": [
+  "tenant:00000000-0000-0000-0000-0000000000a0",
+  "subscription:00000000-0000-0000-0000-000000000003"
+ ],
+ "nodes": [
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-01",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-01",
+   "amount": 4.8,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-02",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-02",
+   "amount": 4.65,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-03",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-03",
+   "amount": 4.5,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-04",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-04",
+   "amount": 4.35,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-05",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-05",
+   "amount": 4.2,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-06",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-06",
+   "amount": 4.05,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-07",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-07",
+   "amount": 3.9,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-08",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-08",
+   "amount": 3.75,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-09",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-09",
+   "amount": 3.6,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-10",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-10",
+   "amount": 3.45,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-11",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-11",
+   "amount": 3.3,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-12",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-12",
+   "amount": 3.15,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-13",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-13",
+   "amount": 3.0,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-14",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-14",
+   "amount": 2.85,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  },
+  {
+   "id": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-15",
+   "kind": "resource",
+   "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-15",
+   "amount": 2.7,
+   "parent_id": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "parent_name": "rg-dbx-managed",
+   "child_count": 0,
+   "stub": false,
+   "shared_by": 0,
+   "meta": {
+    "type": "cost-only",
+    "sku": "",
+    "status": "live",
+    "location": "",
+    "untracked": "bill-only",
+    "with_attachments_amount": null,
+    "attachments_as_of": null
+   }
+  }
+ ],
+ "edges": [
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-01",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-02",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-03",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-04",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-05",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-06",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-07",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-08",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-09",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-10",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-11",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-12",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-13",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-14",
+   "type": "contains",
+   "props": {}
+  },
+  {
+   "source": "resource-group:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed",
+   "target": "resource:/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-15",
+   "type": "contains",
+   "props": {}
+  }
+ ],
+ "rest": {
+  "count": 23,
+  "amount": 4.14
+ }
+}

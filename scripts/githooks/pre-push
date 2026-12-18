@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Git pre-push hook — delegates to the versioned gate.
+# Enabled per clone via: git config core.hooksPath scripts/githooks
+exec "$(git rev-parse --show-toplevel)/scripts/pre-push.sh"

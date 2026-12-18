@@ -1,0 +1,15 @@
+# Local configuration and credentials — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+# Local data and build output
+/data/
+/bin/
+/web/node_modules/
+/web/dist/app/
+*.tsbuildinfo
+# OS / editor
+.DS_Store

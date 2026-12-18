@@ -1,0 +1,243 @@
+{
+  "billing_currency": "EUR",
+  "name": "Tenant",
+  "level": "tenant",
+  "amount": 135.5,
+  "meter_detail": "synced",
+  "children": [
+    {
+      "name": "prod",
+      "level": "environment",
+      "amount": 115,
+      "pct": 84.87084870848709,
+      "children": [
+        {
+          "name": "web",
+          "level": "solution",
+          "amount": 115,
+          "pct": 100,
+          "children": [
+            {
+              "name": "frontend",
+              "level": "component",
+              "amount": 115,
+              "pct": 100,
+              "children": [
+                {
+                  "name": "<img src=x onerror=alert(1)>",
+                  "level": "resource",
+                  "amount": 100,
+                  "pct": 86.95652173913044,
+                  "type": "microsoft.compute/virtualmachines",
+                  "resource_group": "rg-web",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/virtualmachines/vm-1",
+                  "sku": "Standard_D2s_v5",
+                  "children": [
+                    {
+                      "name": "compute",
+                      "level": "category",
+                      "amount": 60,
+                      "pct": 60,
+                      "children": [
+                        {
+                          "name": "D2s v5",
+                          "level": "meter",
+                          "amount": 40,
+                          "pct": 66.66666666666667,
+                          "kind": "meter",
+                          "sub_category": "Dsv5 Series",
+                          "meter": "D2s v5"
+                        },
+                        {
+                          "name": "Standard · Data Transfer Out",
+                          "level": "meter",
+                          "amount": 12,
+                          "pct": 20,
+                          "kind": "meter",
+                          "sub_category": "Standard",
+                          "meter": "Data Transfer Out"
+                        },
+                        {
+                          "name": "Premium · Data Transfer Out",
+                          "level": "meter",
+                          "amount": 5,
+                          "pct": 8.333333333333334,
+                          "kind": "meter",
+                          "sub_category": "Premium",
+                          "meter": "Data Transfer Out"
+                        },
+                        {
+                          "name": "<img src=x onerror=alert(1)>",
+                          "level": "meter",
+                          "amount": 3,
+                          "pct": 5,
+                          "kind": "meter",
+                          "sub_category": "Dsv5 Series",
+                          "meter": "<img src=x onerror=alert(1)>"
+                        },
+                        {
+                          "name": "IP Address Hours",
+                          "level": "meter",
+                          "amount": 0,
+                          "kind": "meter",
+                          "sub_category": "Standard",
+                          "meter": "IP Address Hours"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "reservation",
+                      "level": "category",
+                      "amount": 40,
+                      "pct": 40,
+                      "children": [
+                        {
+                          "name": "Reservation · Standard_D2s_v5",
+                          "level": "meter",
+                          "amount": 40,
+                          "pct": 100,
+                          "kind": "reservation"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "storage",
+                      "level": "category",
+                      "amount": 0,
+                      "children": [
+                        {
+                          "name": "P10 LRS Disk",
+                          "level": "meter",
+                          "amount": 0,
+                          "kind": "meter",
+                          "sub_category": "Premium SSD Managed Disks",
+                          "meter": "P10 LRS Disk"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "disk-shared",
+                  "level": "resource",
+                  "amount": 10,
+                  "pct": 8.695652173913043,
+                  "type": "microsoft.compute/disks",
+                  "resource_group": "rg-web",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/disks/disk-shared",
+                  "sku": "Premium_LRS",
+                  "children": [
+                    {
+                      "name": "storage",
+                      "level": "category",
+                      "amount": 10,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "P10 LRS Disk",
+                          "level": "meter",
+                          "amount": 7,
+                          "pct": 70,
+                          "kind": "meter",
+                          "sub_category": "Premium SSD Managed Disks",
+                          "meter": "P10 LRS Disk"
+                        },
+                        {
+                          "name": "(no meter reported)",
+                          "level": "meter",
+                          "amount": 3,
+                          "pct": 30,
+                          "kind": "no_meter",
+                          "sub_category": "Premium SSD Managed Disks"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "disk-shared",
+                  "level": "resource",
+                  "amount": 5,
+                  "pct": 4.3478260869565215,
+                  "type": "microsoft.compute/disks",
+                  "resource_group": "rg-data",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-data/providers/microsoft.compute/disks/disk-shared",
+                  "children": [
+                    {
+                      "name": "storage",
+                      "level": "category",
+                      "amount": 5,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "P10 LRS Disk",
+                          "level": "meter",
+                          "amount": 5,
+                          "pct": 100,
+                          "kind": "meter",
+                          "sub_category": "Premium SSD Managed Disks",
+                          "meter": "P10 LRS Disk"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "level": "environment",
+      "amount": 20.5,
+      "pct": 15.129151291512915,
+      "children": [
+        {
+          "name": "unknown",
+          "level": "solution",
+          "amount": 20.5,
+          "pct": 100,
+          "children": [
+            {
+              "name": "storage",
+              "level": "component",
+              "amount": 20.5,
+              "pct": 100,
+              "children": [
+                {
+                  "name": "Хранилище-東京-مخزن-a-very-long-storage-account-name-that-keeps-going-and-going-beyond-the-column",
+                  "level": "resource",
+                  "amount": 20.5,
+                  "pct": 100,
+                  "type": "microsoft.storage/storageaccounts",
+                  "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-store/providers/microsoft.storage/storageaccounts/st1",
+                  "children": [
+                    {
+                      "name": "storage",
+                      "level": "category",
+                      "amount": 20.5,
+                      "pct": 100,
+                      "children": [
+                        {
+                          "name": "Hot LRS Data Stored",
+                          "level": "meter",
+                          "amount": 20.5,
+                          "pct": 100,
+                          "kind": "meter",
+                          "sub_category": "Blob Storage",
+                          "meter": "Hot LRS Data Stored"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

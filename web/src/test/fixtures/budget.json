@@ -1,0 +1,53 @@
+{
+  "billing_currency": "EUR",
+  "insufficient_history": false,
+  "months_used": 5,
+  "month": "2026-12",
+  "basis_month": "2026-11",
+  "environments": [
+    {
+      "environment": "prod",
+      "reservation_amount": 2000,
+      "ondemand_forecast_amount": 7000,
+      "forecast_amount": 9000,
+      "band_amount": 400,
+      "suggested_amount": 9900
+    },
+    {
+      "environment": "<img src=x onerror=alert(1)>",
+      "reservation_amount": 0,
+      "ondemand_forecast_amount": 1000,
+      "forecast_amount": 1000,
+      "band_amount": 50,
+      "suggested_amount": 1100
+    },
+    {
+      "environment": "dev",
+      "reservation_amount": 0,
+      "ondemand_forecast_amount": 500,
+      "forecast_amount": 500,
+      "band_amount": 25.5,
+      "suggested_amount": 550
+    }
+  ],
+  "total": {
+    "reservation_amount": 2000,
+    "ondemand_forecast_amount": 8500,
+    "forecast_amount": 10500,
+    "band_amount": 420,
+    "suggested_amount": 11550
+  },
+  "headroom_pct": 10,
+  "estimate": {
+    "month": "2026-12",
+    "total_amount": 10600,
+    "by_environment": { "prod": 9300, "<img src=x onerror=alert(1)>": 1300 },
+    "data_through_day": 4,
+    "days_in_month": 31
+  },
+  "reservation_note": "Reservation part: 3 orders from 2026-11 still active on 2026-12-01 (2000.00 EUR). New reservation purchases cannot be predicted and are not included.",
+  "month_note": "",
+  "backtest": [
+    { "month": "2026-11", "forecast_amount": 8400, "actual_amount": 8500, "error_amount": 100 }
+  ]
+}

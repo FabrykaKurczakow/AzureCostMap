@@ -1,0 +1,38 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - revive
+    - gocritic
+    - misspell
+    - unconvert
+    - noctx
+    - bodyclose
+    - errname
+  settings:
+    errcheck:
+      check-blank: true
+    gocritic:
+      # diagnostic + style only. The performance tag's hugeParam/rangeValCopy
+      # would force divergence from the project's idiom (value-receiver
+      # zerolog.Logger, value-range over small structs) for no measurable gain
+      # at this scale; correctness checks stay on.
+      enabled-tags:
+        - diagnostic
+        - style
+    revive:
+      rules:
+        - name: context-as-argument
+        - name: error-return
+        - name: early-return
+        - name: indent-error-flow
+        - name: unused-parameter
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

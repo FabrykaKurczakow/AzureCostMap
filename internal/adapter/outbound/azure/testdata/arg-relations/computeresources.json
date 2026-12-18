@@ -1,0 +1,177 @@
+{
+ "count": 5,
+ "data": [
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/virtualMachineScaleSets/vmss-system/virtualMachines/0",
+   "storageProfile": {
+    "dataDisks": [
+     {
+      "caching": "ReadOnly",
+      "createOption": "Attach",
+      "diskSizeGB": 8,
+      "lun": 0,
+      "managedDisk": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-1",
+       "storageAccountType": "StandardSSD_ZRS"
+      },
+      "name": "pvc-1",
+      "toBeDetached": false,
+      "writeAcceleratorEnabled": false
+     },
+     {
+      "caching": "ReadOnly",
+      "createOption": "Attach",
+      "diskSizeGB": 16,
+      "lun": 1,
+      "managedDisk": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-2",
+       "storageAccountType": "StandardSSD_ZRS"
+      },
+      "name": "pvc-2",
+      "toBeDetached": false,
+      "writeAcceleratorEnabled": false
+     }
+    ],
+    "diskControllerType": "SCSI",
+    "imageReference": {
+     "exactVersion": "202501.01.0",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/AKS-Images/providers/Microsoft.Compute/galleries/AKSUbuntu/images/2204gen2containerd/versions/202501.01.0"
+    },
+    "osDisk": {
+     "caching": "ReadOnly",
+     "createOption": "FromImage",
+     "diskSizeGB": 128,
+     "managedDisk": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/disks/aks-vmss-system-os-0",
+      "storageAccountType": "Premium_LRS"
+     },
+     "name": "aks-vmss-system-os-0",
+     "osType": "Linux"
+    }
+   },
+   "subscriptionId": "00000000-0000-0000-0000-000000000001"
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/virtualMachineScaleSets/vmss-system/virtualMachines/1",
+   "storageProfile": {
+    "dataDisks": [
+     {
+      "caching": "ReadOnly",
+      "createOption": "Attach",
+      "diskSizeGB": 24,
+      "lun": 0,
+      "managedDisk": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-3",
+       "storageAccountType": "StandardSSD_ZRS"
+      },
+      "name": "pvc-3",
+      "toBeDetached": false,
+      "writeAcceleratorEnabled": false
+     }
+    ],
+    "diskControllerType": "SCSI",
+    "imageReference": {
+     "exactVersion": "202501.01.0",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/AKS-Images/providers/Microsoft.Compute/galleries/AKSUbuntu/images/2204gen2containerd/versions/202501.01.0"
+    },
+    "osDisk": {
+     "caching": "ReadOnly",
+     "createOption": "FromImage",
+     "diskSizeGB": 128,
+     "managedDisk": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/disks/aks-vmss-system-os-1",
+      "storageAccountType": "Premium_LRS"
+     },
+     "name": "aks-vmss-system-os-1",
+     "osType": "Linux"
+    }
+   },
+   "subscriptionId": "00000000-0000-0000-0000-000000000001"
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/virtualMachineScaleSets/vmss-user/virtualMachines/0",
+   "storageProfile": {
+    "dataDisks": [
+     {
+      "caching": "ReadOnly",
+      "createOption": "Attach",
+      "diskSizeGB": 32,
+      "lun": 0,
+      "managedDisk": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-4",
+       "storageAccountType": "StandardSSD_ZRS"
+      },
+      "name": "pvc-4",
+      "toBeDetached": false,
+      "writeAcceleratorEnabled": false
+     }
+    ],
+    "diskControllerType": "SCSI",
+    "imageReference": {
+     "exactVersion": "202501.01.0",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/AKS-Images/providers/Microsoft.Compute/galleries/AKSUbuntu/images/2204gen2containerd/versions/202501.01.0"
+    },
+    "osDisk": {
+     "caching": "ReadOnly",
+     "createOption": "FromImage",
+     "diskSizeGB": 128,
+     "managedDisk": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/disks/aks-vmss-user-os-0",
+      "storageAccountType": "Premium_LRS"
+     },
+     "name": "aks-vmss-user-os-0",
+     "osType": "Linux"
+    }
+   },
+   "subscriptionId": "00000000-0000-0000-0000-000000000001"
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/virtualMachineScaleSets/vmss-user/virtualMachines/1",
+   "storageProfile": {
+    "dataDisks": [],
+    "diskControllerType": "SCSI",
+    "imageReference": {
+     "exactVersion": "202501.01.0",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/AKS-Images/providers/Microsoft.Compute/galleries/AKSUbuntu/images/2204gen2containerd/versions/202501.01.0"
+    },
+    "osDisk": {
+     "caching": "ReadOnly",
+     "createOption": "FromImage",
+     "diskSizeGB": 128,
+     "managedDisk": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_aks-prod/providers/Microsoft.Compute/disks/aks-vmss-user-os-1",
+      "storageAccountType": "Premium_LRS"
+     },
+     "name": "aks-vmss-user-os-1",
+     "osType": "Linux"
+    }
+   },
+   "subscriptionId": "00000000-0000-0000-0000-000000000001"
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/MC_aks-dev/providers/Microsoft.Compute/virtualMachineScaleSets/vmss-dev/virtualMachines/0",
+   "storageProfile": {
+    "dataDisks": [],
+    "diskControllerType": "SCSI",
+    "imageReference": {
+     "exactVersion": "202501.01.0",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/AKS-Images/providers/Microsoft.Compute/galleries/AKSUbuntu/images/2204gen2containerd/versions/202501.01.0"
+    },
+    "osDisk": {
+     "caching": "ReadOnly",
+     "createOption": "FromImage",
+     "diskSizeGB": 128,
+     "managedDisk": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/MC_aks-dev/providers/Microsoft.Compute/disks/aks-vmss-dev-os-0",
+      "storageAccountType": "Premium_LRS"
+     },
+     "name": "aks-vmss-dev-os-0",
+     "osType": "Linux"
+    }
+   },
+   "subscriptionId": "00000000-0000-0000-0000-000000000002"
+  }
+ ],
+ "resultTruncated": "false",
+ "totalRecords": 5
+}

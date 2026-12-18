@@ -1,0 +1,4 @@
+computeresources
+| where type =~ 'microsoft.compute/virtualmachinescalesets/virtualmachines'
+| project id, subscriptionId, storageProfile = properties.storageProfile
+| order by id asc

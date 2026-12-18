@@ -1,0 +1,104 @@
+{
+  "billing_currency": "EUR",
+  "unevaluated": false,
+  "items": [
+    {
+      "kind": "disk-retier",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-01/providers/Microsoft.Compute/disks/disk-01",
+      "savings_amount": 21.4,
+      "currency": "EUR",
+      "source": "azure-monitor",
+      "as_of_run": "run-0001",
+      "lookback": "2026-11",
+      "age_seconds": 3600,
+      "stale": false,
+      "detail": {
+        "target_type": "standard-hdd",
+        "target_tier": "S20",
+        "current_tier": "P20",
+        "size_gib": 512,
+        "iops_consumed_p99_pct": 3.1,
+        "observed_peak_iops": 140,
+        "observed_peak_mbps": 12,
+        "current_monthly_usd": 73.22,
+        "candidate_monthly_usd": 24.18,
+        "candidates": [
+          { "type": "premium-ssd-v1", "tier": "P20", "monthly_usd": 73.22 },
+          { "type": "premium-ssd-v2", "monthly_usd": 41.5, "iops": 3000, "mbps": 125 },
+          {
+            "type": "standard-ssd",
+            "tier": "E20",
+            "monthly_usd": 38.4,
+            "base_monthly_usd": 38.4,
+            "transactions": {
+              "hours_observed": 336,
+              "capped_hours": 0,
+              "per_month": 1200,
+              "usd_per_10k": 0.002,
+              "monthly_usd": 0
+            }
+          },
+          {
+            "type": "standard-hdd",
+            "tier": "S20",
+            "monthly_usd": 24.18,
+            "base_monthly_usd": 21.76,
+            "transactions": {
+              "hours_observed": 336,
+              "capped_hours": 0,
+              "per_month": 4840000,
+              "usd_per_10k": 0.005,
+              "monthly_usd": 2.42
+            }
+          }
+        ],
+        "bill_amount": 62.5,
+        "reservation_lines": 0,
+        "savings_plan_lines": 0,
+        "guidance": "advisory only: move to Standard HDD S20, which covers the size and observed peak; transactions are estimated from the hourly I/O; Standard HDD: reads up to 20 ms; not suited to transactional databases — verify the workload"
+      }
+    },
+    {
+      "kind": "disk-retier",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-01/providers/Microsoft.Compute/disks/<img src=x onerror=alert(1)>",
+      "savings_amount": 9.75,
+      "currency": "EUR",
+      "source": "azure-monitor",
+      "as_of_run": "run-0001",
+      "lookback": "2026-11",
+      "age_seconds": 3600,
+      "stale": false,
+      "detail": {
+        "target_type": "premium-ssd-v2",
+        "current_tier": "P30",
+        "host_caching": "ReadOnly",
+        "size_gib": 1024,
+        "iops_consumed_p99_pct": 40.2,
+        "observed_peak_iops": 2900,
+        "observed_peak_mbps": 110,
+        "current_monthly_usd": 135.17,
+        "candidate_monthly_usd": 102.3,
+        "candidates": [
+          { "type": "premium-ssd-v1", "tier": "P30", "monthly_usd": 135.17 },
+          { "type": "premium-ssd-v2", "monthly_usd": 102.3, "iops": 3000, "mbps": 125 },
+          { "type": "standard-ssd", "skipped": "no I/O data" },
+          { "type": "standard-hdd", "skipped": "no I/O data" }
+        ],
+        "guidance": "advisory only: migrate to Premium SSD v2 sized to the observed peak (no host caching / bursting); currently uses ReadOnly host caching; Premium SSD v2 has none — verify the uncached read load before migrating"
+      }
+    },
+    {
+      "kind": "disk-retier",
+      "target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-01/providers/Microsoft.Compute/disks/disk-03",
+      "savings_amount": 4,
+      "currency": "EUR",
+      "source": "azure-monitor",
+      "as_of_run": "run-0001",
+      "lookback": "2026-11",
+      "age_seconds": 3600,
+      "stale": false
+    }
+  ],
+  "foreign_items": [],
+  "context_items": []
+}

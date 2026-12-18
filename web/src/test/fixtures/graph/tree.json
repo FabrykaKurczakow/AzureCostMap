@@ -1,0 +1,2390 @@
+{
+ "billing_currency": "EUR",
+ "name": "00000000-0000-0000-0000-0000000000a0",
+ "level": "tenant",
+ "amount": 4439.236,
+ "children": [
+  {
+   "name": "prod",
+   "level": "environment",
+   "amount": 3694.97,
+   "pct": 83.23436735510344,
+   "children": [
+    {
+     "name": "shop",
+     "level": "solution",
+     "amount": 2293.3,
+     "pct": 62.06545655309787,
+     "children": [
+      {
+       "name": "web",
+       "level": "component",
+       "amount": 1056.55,
+       "pct": 46.07116382505559,
+       "children": [
+        {
+         "name": "vm-web-01",
+         "level": "resource",
+         "amount": 604.8,
+         "pct": 57.24291325540675,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-web",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/virtualmachines/vm-web-01",
+         "sku": "Standard_D4s_v5",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 544.32,
+           "pct": 90.00000000000001
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 60.48,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "vm-web-02",
+         "level": "resource",
+         "amount": 412.35,
+         "pct": 39.02796838767688,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-web",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/virtualmachines/vm-web-02",
+         "sku": "Standard_D4s_v5",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 371.12,
+           "pct": 90.0012125621438
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 41.23,
+           "pct": 9.998787437856189
+          }
+         ]
+        },
+        {
+         "name": "os-web-01",
+         "level": "resource",
+         "amount": 19.7,
+         "pct": 1.8645591784581896,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-web",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/disks/os-web-01",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 19.7,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "os-web-02",
+         "level": "resource",
+         "amount": 19.7,
+         "pct": 1.8645591784581896,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-web",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-web/providers/microsoft.compute/disks/os-web-02",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 19.7,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "app",
+       "level": "component",
+       "amount": 941.4,
+       "pct": 41.05001526184973,
+       "children": [
+        {
+         "name": "vm-app-01",
+         "level": "resource",
+         "amount": 312.4,
+         "pct": 33.18461865306989,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-01",
+         "sku": "Standard_D2s_v5",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 281.16,
+           "pct": 90.00000000000001
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 31.24,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "vm-app-02",
+         "level": "resource",
+         "amount": 286.7,
+         "pct": 30.45464202251965,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-02",
+         "sku": "Standard_D2s_v5",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 258.03,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 28.67,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "vm-app-03",
+         "level": "resource",
+         "amount": 143.25,
+         "pct": 15.216698534098153,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/virtualmachines/vm-app-03",
+         "sku": "Standard_D2s_v5",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 128.93,
+           "pct": 90.00349040139616
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 14.32,
+           "pct": 9.99650959860384
+          }
+         ]
+        },
+        {
+         "name": "data-app-01",
+         "level": "resource",
+         "amount": 118.6,
+         "pct": 12.598257913745487,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-01",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 118.6,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "data-app-02",
+         "level": "resource",
+         "amount": 59.3,
+         "pct": 6.299128956872743,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/data-app-02",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 59.3,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "os-app-01",
+         "level": "resource",
+         "amount": 9.85,
+         "pct": 1.0463140004248992,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/os-app-01",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 9.85,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "os-app-02",
+         "level": "resource",
+         "amount": 4.2,
+         "pct": 0.44614404079031234,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/os-app-02",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 4.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "os-app-03",
+         "level": "resource",
+         "amount": 4.2,
+         "pct": 0.44614404079031234,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.compute/disks/os-app-03",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 4.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pip-app-02",
+         "level": "resource",
+         "amount": 2.9,
+         "pct": 0.308051837688549,
+         "type": "microsoft.network/publicipaddresses",
+         "resource_group": "rg-app",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-app/providers/microsoft.network/publicipaddresses/pip-app-02",
+         "sku": "Basic",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 2.9,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "api",
+       "level": "component",
+       "amount": 295.35,
+       "pct": 12.878820913094666,
+       "children": [
+        {
+         "name": "asp-contoso-api",
+         "level": "resource",
+         "amount": 254.1,
+         "pct": 86.03351955307261,
+         "type": "microsoft.web/serverfarms",
+         "resource_group": "rg-api",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-api/providers/microsoft.web/serverfarms/asp-contoso-api",
+         "sku": "P1v3",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 254.1,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "appi-contoso-api",
+         "level": "resource",
+         "amount": 41.25,
+         "pct": 13.966480446927374,
+         "type": "microsoft.insights/components",
+         "resource_group": "rg-api",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-api/providers/microsoft.insights/components/appi-contoso-api",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 41.25,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "platform",
+     "level": "solution",
+     "amount": 1401.67,
+     "pct": 37.93454344690214,
+     "children": [
+      {
+       "name": "aks",
+       "level": "component",
+       "amount": 645.9,
+       "pct": 46.08074653805817,
+       "children": [
+        {
+         "name": "vmss-system",
+         "level": "resource",
+         "amount": 288.0,
+         "pct": 44.58894565722248,
+         "type": "microsoft.compute/virtualmachinescalesets",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system",
+         "sku": "Standard_B4s_v2",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 259.2,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 28.8,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "vmss-system-old",
+         "level": "resource",
+         "amount": 141.6,
+         "pct": 21.92289828146772,
+         "type": "microsoft.compute/virtualmachinescalesets",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-system-old",
+         "sku": "Standard_B4s_v2",
+         "untracked": "deleted",
+         "original_type": "microsoft.compute/virtualmachinescalesets",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 127.44,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 14.16,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "vmss-user",
+         "level": "resource",
+         "amount": 92.4,
+         "pct": 14.305620065025549,
+         "type": "microsoft.compute/virtualmachinescalesets",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user",
+         "sku": "Standard_B2ls_v2",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 83.16,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 9.24,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "kubernetes",
+         "level": "resource",
+         "amount": 21.9,
+         "pct": 3.3906177426846265,
+         "type": "microsoft.network/loadbalancers",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 21.9,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "vmss-user-old",
+         "level": "resource",
+         "amount": 18.3,
+         "pct": 2.8332559219693456,
+         "type": "microsoft.compute/virtualmachinescalesets",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/virtualmachinescalesets/vmss-user-old",
+         "sku": "Standard_B2ls_v2",
+         "untracked": "deleted",
+         "original_type": "microsoft.compute/virtualmachinescalesets",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 16.47,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 1.83,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "kubernetes-ilb",
+         "level": "resource",
+         "amount": 14.6,
+         "pct": 2.260411828456417,
+         "type": "microsoft.network/loadbalancers",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/loadbalancers/kubernetes-ilb",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 14.6,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pvc-1",
+         "level": "resource",
+         "amount": 12.4,
+         "pct": 1.9198018269081902,
+         "type": "microsoft.compute/disks",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-1",
+         "sku": "StandardSSD_ZRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 12.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pvc-2",
+         "level": "resource",
+         "amount": 12.1,
+         "pct": 1.8733550085152502,
+         "type": "microsoft.compute/disks",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-2",
+         "sku": "StandardSSD_ZRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 12.1,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pvc-3",
+         "level": "resource",
+         "amount": 9.8,
+         "pct": 1.5172627341693763,
+         "type": "microsoft.compute/disks",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-3",
+         "sku": "StandardSSD_ZRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 9.8,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-01",
+         "level": "resource",
+         "amount": 7.7,
+         "pct": 1.1921350054187956,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-01",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 7.7,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pvc-4",
+         "level": "resource",
+         "amount": 6.2,
+         "pct": 0.9599009134540951,
+         "type": "microsoft.compute/disks",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-4",
+         "sku": "StandardSSD_ZRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 6.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pe-aks-prod",
+         "level": "resource",
+         "amount": 6.05,
+         "pct": 0.9366775042576251,
+         "type": "microsoft.network/privateendpoints",
+         "resource_group": "rg-aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/microsoft.network/privateendpoints/pe-aks-prod",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 6.05,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-02",
+         "level": "resource",
+         "amount": 5.25,
+         "pct": 0.8128193218764516,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-02",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 5.25,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pip-k8s-outbound",
+         "level": "resource",
+         "amount": 3.65,
+         "pct": 0.5651029571141043,
+         "type": "microsoft.network/publicipaddresses",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.network/publicipaddresses/pip-k8s-outbound",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 3.65,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pvc-5",
+         "level": "resource",
+         "amount": 3.1,
+         "pct": 0.47995045672704756,
+         "type": "microsoft.compute/disks",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-5",
+         "sku": "StandardSSD_ZRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 3.1,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-03",
+         "level": "resource",
+         "amount": 0.55,
+         "pct": 0.08515250038705682,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-03",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.55,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-04",
+         "level": "resource",
+         "amount": 0.45,
+         "pct": 0.06967022758941013,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-04",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.45,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-05",
+         "level": "resource",
+         "amount": 0.4,
+         "pct": 0.06192909119058679,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-05",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-06",
+         "level": "resource",
+         "amount": 0.35,
+         "pct": 0.05418795479176343,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-06",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.35,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-07",
+         "level": "resource",
+         "amount": 0.3,
+         "pct": 0.046446818392940084,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-07",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.3,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-08",
+         "level": "resource",
+         "amount": 0.25,
+         "pct": 0.03870568199411674,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-08",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.25,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-09",
+         "level": "resource",
+         "amount": 0.2,
+         "pct": 0.030964545595293394,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-09",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-10",
+         "level": "resource",
+         "amount": 0.2,
+         "pct": 0.030964545595293394,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-10",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-11",
+         "level": "resource",
+         "amount": 0.15,
+         "pct": 0.023223409196470042,
+         "type": "cost-only",
+         "resource_group": "mc_aks-prod",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/mc_aks-prod/providers/microsoft.compute/disks/pvc-gone-11",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.15,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "shared",
+       "level": "component",
+       "amount": 495.95,
+       "pct": 35.38279338217983,
+       "children": [
+        {
+         "name": "log-contoso-prod",
+         "level": "resource",
+         "amount": 214.6,
+         "pct": 43.270490976912996,
+         "type": "microsoft.operationalinsights/workspaces",
+         "resource_group": "rg-shared",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared/providers/microsoft.operationalinsights/workspaces/log-contoso-prod",
+         "sku": "PerGB2018",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 214.6,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "stcontosoprod",
+         "level": "resource",
+         "amount": 162.4,
+         "pct": 32.745236414961184,
+         "type": "microsoft.storage/storageaccounts",
+         "resource_group": "rg-shared",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared/providers/microsoft.storage/storageaccounts/stcontosoprod",
+         "sku": "Standard_GRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 162.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "rsv-contoso-prod",
+         "level": "resource",
+         "amount": 71.2,
+         "pct": 14.356285915918946,
+         "type": "microsoft.recoveryservices/vaults",
+         "resource_group": "rg-backup",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-backup/providers/microsoft.recoveryservices/vaults/rsv-contoso-prod",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 71.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "logic-alerts",
+         "level": "resource",
+         "amount": 38.45,
+         "pct": 7.752797661054543,
+         "type": "microsoft.logic/workflows",
+         "resource_group": "rg-monitor",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-monitor/providers/microsoft.logic/workflows/logic-alerts",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 38.45,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pe-st",
+         "level": "resource",
+         "amount": 6.05,
+         "pct": 1.2198810363947978,
+         "type": "microsoft.network/privateendpoints",
+         "resource_group": "rg-shared",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared/providers/microsoft.network/privateendpoints/pe-st",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 6.05,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "kv-contoso-prod",
+         "level": "resource",
+         "amount": 3.15,
+         "pct": 0.6351446718419196,
+         "type": "microsoft.keyvault/vaults",
+         "resource_group": "rg-shared",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-shared/providers/microsoft.keyvault/vaults/kv-contoso-prod",
+         "sku": "standard",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 3.15,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "ag-contoso-ops",
+         "level": "resource",
+         "amount": 0.1,
+         "pct": 0.020163322915616497,
+         "type": "microsoft.insights/actiongroups",
+         "resource_group": "rg-monitor",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-monitor/providers/microsoft.insights/actiongroups/ag-contoso-ops",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 0.1,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "network",
+       "level": "component",
+       "amount": 144.92,
+       "pct": 10.339095507501764,
+       "children": [
+        {
+         "name": "vpngw-contoso",
+         "level": "resource",
+         "amount": 128.4,
+         "pct": 88.60060723157605,
+         "type": "microsoft.network/virtualnetworkgateways",
+         "resource_group": "rg-net",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net/providers/microsoft.network/virtualnetworkgateways/vpngw-contoso",
+         "sku": "VpnGw1",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 128.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "tm-contoso",
+         "level": "resource",
+         "amount": 11.4,
+         "pct": 7.86640905327077,
+         "type": "microsoft.network/trafficmanagerprofiles",
+         "resource_group": "rg-dns",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-dns/providers/microsoft.network/trafficmanagerprofiles/tm-contoso",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 11.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pip-orphan-std",
+         "level": "resource",
+         "amount": 3.65,
+         "pct": 2.518630968810378,
+         "type": "microsoft.network/publicipaddresses",
+         "resource_group": "rg-net",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net/providers/microsoft.network/publicipaddresses/pip-orphan-std",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 3.65,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "contoso.example",
+         "level": "resource",
+         "amount": 0.9,
+         "pct": 0.6210322936792714,
+         "type": "microsoft.network/dnszones",
+         "resource_group": "rg-dns",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-dns/providers/microsoft.network/dnszones/contoso.example",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.9,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "blob.contoso.example",
+         "level": "resource",
+         "amount": 0.45,
+         "pct": 0.3105161468396357,
+         "type": "microsoft.network/privatednszones",
+         "resource_group": "rg-net",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net/providers/microsoft.network/privatednszones/blob.contoso.example",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.45,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "link-contoso-prod",
+         "level": "resource",
+         "amount": 0.12,
+         "pct": 0.08280430582390284,
+         "type": "microsoft.network/privatednszones/virtualnetworklinks",
+         "resource_group": "rg-net",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-net/providers/microsoft.network/privatednszones/blob.contoso.example/virtualnetworklinks/link-contoso-prod",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.12,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "batch",
+       "level": "component",
+       "amount": 114.9,
+       "pct": 8.197364572260232,
+       "children": [
+        {
+         "name": "vm-batch-01",
+         "level": "resource",
+         "amount": 96.3,
+         "pct": 83.81201044386422,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-batch",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-batch/providers/microsoft.compute/virtualmachines/vm-batch-01",
+         "sku": "Standard_F4s_v2",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 86.67,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 9.63,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "os-batch-01",
+         "level": "resource",
+         "amount": 9.85,
+         "pct": 8.57267188859878,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-batch",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-batch/providers/microsoft.compute/disks/os-batch-01",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 9.85,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "aci-jobs",
+         "level": "resource",
+         "amount": 8.75,
+         "pct": 7.6153176675369885,
+         "type": "microsoft.containerinstance/containergroups",
+         "resource_group": "rg-jobs",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-jobs/providers/microsoft.containerinstance/containergroups/aci-jobs",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 8.75,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "data",
+   "level": "environment",
+   "amount": 393.29,
+   "pct": 8.859407339461116,
+   "children": [
+    {
+     "name": "analytics",
+     "level": "solution",
+     "amount": 393.29,
+     "pct": 100.0,
+     "children": [
+      {
+       "name": "warehouse",
+       "level": "component",
+       "amount": 393.29,
+       "pct": 100.0,
+       "children": [
+        {
+         "name": "pg-data",
+         "level": "resource",
+         "amount": 176.4,
+         "pct": 44.85239899310941,
+         "type": "microsoft.dbforpostgresql/flexibleservers",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.dbforpostgresql/flexibleservers/pg-data",
+         "sku": "Standard_D2s_v3",
+         "children": [
+          {
+           "name": "databases",
+           "level": "category",
+           "amount": 176.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "dbx-contoso-data",
+         "level": "resource",
+         "amount": 58.2,
+         "pct": 14.79824048412113,
+         "type": "microsoft.databricks/workspaces",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.databricks/workspaces/dbx-contoso-data",
+         "sku": "premium",
+         "children": [
+          {
+           "name": "other",
+           "level": "category",
+           "amount": 58.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "sqldb-orders",
+         "level": "resource",
+         "amount": 46.3,
+         "pct": 11.772483409189146,
+         "type": "microsoft.sql/servers/databases",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.sql/servers/sql-contoso-data/databases/sqldb-orders",
+         "sku": "GP_S_Gen5",
+         "children": [
+          {
+           "name": "databases",
+           "level": "category",
+           "amount": 46.3,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "mysql-data",
+         "level": "resource",
+         "amount": 24.8,
+         "pct": 6.30577945027842,
+         "type": "microsoft.dbformysql/flexibleservers",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.dbformysql/flexibleservers/mysql-data",
+         "sku": "Standard_B2ms",
+         "children": [
+          {
+           "name": "databases",
+           "level": "category",
+           "amount": 24.8,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "stcontosodata",
+         "level": "resource",
+         "amount": 13.85,
+         "pct": 3.5215744107401656,
+         "type": "microsoft.storage/storageaccounts",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.storage/storageaccounts/stcontosodata",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 13.85,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pls-data",
+         "level": "resource",
+         "amount": 7.3,
+         "pct": 1.8561366930255025,
+         "type": "microsoft.network/privatelinkservices",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.network/privatelinkservices/pls-data",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 7.3,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pe-pls",
+         "level": "resource",
+         "amount": 6.05,
+         "pct": 1.5383050675074372,
+         "type": "microsoft.network/privateendpoints",
+         "resource_group": "rg-data",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-data/providers/microsoft.network/privateendpoints/pe-pls",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 6.05,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-01",
+         "level": "resource",
+         "amount": 4.8,
+         "pct": 1.2204734419893715,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-01",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 4.32,
+           "pct": 90.00000000000001
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.48,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-02",
+         "level": "resource",
+         "amount": 4.65,
+         "pct": 1.1823336469272039,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-02",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 4.19,
+           "pct": 90.10752688172043
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.46,
+           "pct": 9.89247311827957
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-03",
+         "level": "resource",
+         "amount": 4.5,
+         "pct": 1.1441938518650359,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-03",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 4.05,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.45,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-04",
+         "level": "resource",
+         "amount": 4.35,
+         "pct": 1.106054056802868,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-04",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.91,
+           "pct": 89.88505747126437
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.44,
+           "pct": 10.114942528735634
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-05",
+         "level": "resource",
+         "amount": 4.2,
+         "pct": 1.0679142617407003,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-05",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.78,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.42,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-06",
+         "level": "resource",
+         "amount": 4.05,
+         "pct": 1.0297744666785322,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-06",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.65,
+           "pct": 90.12345679012346
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.4,
+           "pct": 9.876543209876544
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-07",
+         "level": "resource",
+         "amount": 3.9,
+         "pct": 0.9916346716163645,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-07",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.51,
+           "pct": 89.99999999999999
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.39,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-08",
+         "level": "resource",
+         "amount": 3.75,
+         "pct": 0.9534948765541966,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-08",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.38,
+           "pct": 90.13333333333333
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.37,
+           "pct": 9.866666666666667
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-09",
+         "level": "resource",
+         "amount": 3.6,
+         "pct": 0.9153550814920287,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-09",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.24,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.36,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-10",
+         "level": "resource",
+         "amount": 3.45,
+         "pct": 0.8772152864298608,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-10",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 3.11,
+           "pct": 90.14492753623188
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.34,
+           "pct": 9.855072463768117
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-11",
+         "level": "resource",
+         "amount": 3.3,
+         "pct": 0.839075491367693,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-11",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 2.97,
+           "pct": 90.00000000000001
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.33,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-12",
+         "level": "resource",
+         "amount": 3.15,
+         "pct": 0.8009356963055251,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-12",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 2.83,
+           "pct": 89.84126984126985
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.32,
+           "pct": 10.158730158730158
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-13",
+         "level": "resource",
+         "amount": 3.0,
+         "pct": 0.7627959012433573,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-13",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 2.7,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.3,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-14",
+         "level": "resource",
+         "amount": 2.85,
+         "pct": 0.7246561061811895,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-14",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 2.56,
+           "pct": 89.82456140350877
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.29,
+           "pct": 10.175438596491226
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-15",
+         "level": "resource",
+         "amount": 2.7,
+         "pct": 0.6865163111190216,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/virtualmachines/dbx-worker-15",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/virtualmachines",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 2.43,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 0.27,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-01-os",
+         "level": "resource",
+         "amount": 0.29,
+         "pct": 0.07373693712019119,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-01-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.29,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-02-os",
+         "level": "resource",
+         "amount": 0.28,
+         "pct": 0.07119428411604668,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-02-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.28,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-03-os",
+         "level": "resource",
+         "amount": 0.27,
+         "pct": 0.06865163111190216,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-03-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.27,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-04-os",
+         "level": "resource",
+         "amount": 0.26,
+         "pct": 0.06610897810775763,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-04-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.26,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-05-os",
+         "level": "resource",
+         "amount": 0.25,
+         "pct": 0.06356632510361311,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-05-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.25,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-06-os",
+         "level": "resource",
+         "amount": 0.24,
+         "pct": 0.06102367209946858,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-06-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.24,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-07-os",
+         "level": "resource",
+         "amount": 0.23,
+         "pct": 0.058481019095324056,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-07-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.23,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-08-os",
+         "level": "resource",
+         "amount": 0.22,
+         "pct": 0.05593836609117953,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-08-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.22,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-09-os",
+         "level": "resource",
+         "amount": 0.21,
+         "pct": 0.05339571308703501,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-09-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.21,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-10-os",
+         "level": "resource",
+         "amount": 0.2,
+         "pct": 0.050853060082890485,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-10-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-11-os",
+         "level": "resource",
+         "amount": 0.19,
+         "pct": 0.04831040707874596,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-11-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.19,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-12-os",
+         "level": "resource",
+         "amount": 0.18,
+         "pct": 0.04576775407460144,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-12-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.18,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-13-os",
+         "level": "resource",
+         "amount": 0.17,
+         "pct": 0.04322510107045691,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-13-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.17,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-14-os",
+         "level": "resource",
+         "amount": 0.16,
+         "pct": 0.04068244806631239,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-14-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.16,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-15-os",
+         "level": "resource",
+         "amount": 0.15,
+         "pct": 0.03813979506216786,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-15-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.15,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-16-os",
+         "level": "resource",
+         "amount": 0.14,
+         "pct": 0.03559714205802334,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-16-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.14,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-17-os",
+         "level": "resource",
+         "amount": 0.13,
+         "pct": 0.03305448905387882,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-17-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.13,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-18-os",
+         "level": "resource",
+         "amount": 0.12,
+         "pct": 0.03051183604973429,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-18-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.12,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-19-os",
+         "level": "resource",
+         "amount": 0.11,
+         "pct": 0.027969183045589766,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-19-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.11,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-20-os",
+         "level": "resource",
+         "amount": 0.1,
+         "pct": 0.025426530041445242,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-20-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.1,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-21-os",
+         "level": "resource",
+         "amount": 0.09,
+         "pct": 0.02288387703730072,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-21-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.09,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-22-os",
+         "level": "resource",
+         "amount": 0.08,
+         "pct": 0.020341224033156195,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-22-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.08,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-23-os",
+         "level": "resource",
+         "amount": 0.07,
+         "pct": 0.01779857102901167,
+         "type": "cost-only",
+         "resource_group": "rg-dbx-managed",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000003/resourcegroups/rg-dbx-managed/providers/microsoft.compute/disks/dbx-worker-23-os",
+         "untracked": "bill-only",
+         "original_type": "microsoft.compute/disks",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.07,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unknown",
+   "level": "environment",
+   "amount": 219.276,
+   "pct": 4.939498598407474,
+   "children": [
+    {
+     "name": "unknown",
+     "level": "solution",
+     "amount": 219.276,
+     "pct": 100.0,
+     "children": [
+      {
+       "name": "unknown",
+       "level": "component",
+       "amount": 219.276,
+       "pct": 100.0,
+       "children": [
+        {
+         "name": "/providers/microsoft.billingbenefits/savingsplanorders/00000000-0000-0000-0000-0000000000b0",
+         "level": "resource",
+         "amount": 212.5,
+         "pct": 96.90983053320929,
+         "type": "cost-only",
+         "id": "/providers/microsoft.billingbenefits/savingsplanorders/00000000-0000-0000-0000-0000000000b0",
+         "untracked": "purchase",
+         "original_type": "microsoft.billingbenefits/savingsplanorders",
+         "children": [
+          {
+           "name": "savings plan",
+           "level": "category",
+           "amount": 212.5,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "00000000-0000-0000-0000-0000000000c1",
+         "level": "resource",
+         "amount": 6.4,
+         "pct": 2.918696072529597,
+         "type": "synthetic",
+         "id": "synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c1",
+         "children": [
+          {
+           "name": "reservation",
+           "level": "category",
+           "amount": 6.4,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "00000000-0000-0000-0000-0000000000c2",
+         "level": "resource",
+         "amount": 0.37,
+         "pct": 0.16873711669311733,
+         "type": "synthetic",
+         "id": "synthetic://reservation-waste/00000000-0000-0000-0000-0000000000c2",
+         "children": [
+          {
+           "name": "reservation",
+           "level": "category",
+           "amount": 0.37,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "stcontososandbox",
+         "level": "resource",
+         "amount": 0.006,
+         "pct": 0.0027362775679964976,
+         "type": "microsoft.storage/storageaccounts",
+         "resource_group": "rg-sandbox",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000004/resourcegroups/rg-sandbox/providers/microsoft.storage/storageaccounts/stcontososandbox",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 0.006,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dev",
+   "level": "environment",
+   "amount": 131.7,
+   "pct": 2.966726707027966,
+   "children": [
+    {
+     "name": "shop",
+     "level": "solution",
+     "amount": 66.1,
+     "pct": 50.18982536066818,
+     "children": [
+      {
+       "name": "app",
+       "level": "component",
+       "amount": 66.1,
+       "pct": 100.0,
+       "children": [
+        {
+         "name": "vm-dev-01",
+         "level": "resource",
+         "amount": 31.7,
+         "pct": 47.95763993948563,
+         "type": "microsoft.compute/virtualmachines",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.compute/virtualmachines/vm-dev-01",
+         "sku": "Standard_B2s_v2",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 28.53,
+           "pct": 90.0
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 3.17,
+           "pct": 10.0
+          }
+         ]
+        },
+        {
+         "name": "disk-dev-orphan",
+         "level": "resource",
+         "amount": 19.7,
+         "pct": 29.80332829046899,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.compute/disks/disk-dev-orphan",
+         "sku": "Premium_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 19.7,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pe-dev-kv",
+         "level": "resource",
+         "amount": 6.05,
+         "pct": 9.152798789712557,
+         "type": "microsoft.network/privateendpoints",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.network/privateendpoints/pe-dev-kv",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 6.05,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "os-dev-01",
+         "level": "resource",
+         "amount": 4.2,
+         "pct": 6.354009077155825,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.compute/disks/os-dev-01",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 4.2,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "pip-dev-01",
+         "level": "resource",
+         "amount": 2.9,
+         "pct": 4.387291981845689,
+         "type": "microsoft.network/publicipaddresses",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.network/publicipaddresses/pip-dev-01",
+         "sku": "Basic",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 2.9,
+           "pct": 100.0
+          }
+         ]
+        },
+        {
+         "name": "disk-dev-reserved",
+         "level": "resource",
+         "amount": 1.55,
+         "pct": 2.3449319213313164,
+         "type": "microsoft.compute/disks",
+         "resource_group": "rg-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-dev/providers/microsoft.compute/disks/disk-dev-reserved",
+         "sku": "Standard_LRS",
+         "children": [
+          {
+           "name": "storage",
+           "level": "category",
+           "amount": 1.55,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "platform",
+     "level": "solution",
+     "amount": 65.6,
+     "pct": 49.81017463933182,
+     "children": [
+      {
+       "name": "aks",
+       "level": "component",
+       "amount": 65.6,
+       "pct": 100.0,
+       "children": [
+        {
+         "name": "vmss-dev",
+         "level": "resource",
+         "amount": 47.35,
+         "pct": 72.1798780487805,
+         "type": "microsoft.compute/virtualmachinescalesets",
+         "resource_group": "mc_aks-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/mc_aks-dev/providers/microsoft.compute/virtualmachinescalesets/vmss-dev",
+         "sku": "Standard_B2s_v2",
+         "children": [
+          {
+           "name": "compute",
+           "level": "category",
+           "amount": 42.62,
+           "pct": 90.0105596620908
+          },
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 4.73,
+           "pct": 9.989440337909187
+          }
+         ]
+        },
+        {
+         "name": "kubernetes",
+         "level": "resource",
+         "amount": 18.25,
+         "pct": 27.820121951219512,
+         "type": "microsoft.network/loadbalancers",
+         "resource_group": "mc_aks-dev",
+         "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/mc_aks-dev/providers/microsoft.network/loadbalancers/kubernetes",
+         "sku": "Standard",
+         "children": [
+          {
+           "name": "network",
+           "level": "category",
+           "amount": 18.25,
+           "pct": 100.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

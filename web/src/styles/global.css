@@ -1,0 +1,1774 @@
+/* Palette. WCAG 2.x contrast ratios, measured 2026-12-06. Text needs 4.5:1
+   on every surface it is drawn on; non-text fills need 3:1 on --bg; lines and borders
+   are decorative (the text or shape beside them carries the meaning).
+   .finding.stale does not fade (its "stale" chip carries the meaning, every text keeps its
+   full ratio), and g.est is drawn at opacity 0.75, so the series fills blend to 3.28-4.26
+   on --bg (at 0.5 they would be 2.09-2.54).
+   src/styles/contrast.test.ts recomputes every ratio noted here. */
+:root {
+  /* Native scrollbars and controls follow the dark theme (without it the outline scrollbar
+     rendered as a light track). */
+  color-scheme: dark;
+  /* Surfaces */
+  --bg: #0f1419; /* page */
+  --panel: #161b22; /* header bar */
+  --row-hover: #1c2530; /* hovered row */
+  --input-bg: #0d1117; /* controls */
+
+  /* Text: on --bg / --panel / --row-hover */
+  --text: #d7dde3; /* 13.52 / 12.64 / 11.31; 13.83 on --input-bg */
+  --muted: #8b97a3; /* 6.22 / 5.81 / 5.20 */
+  --accent: #4aa3ff; /* 7.03 / 6.57 / 5.88 */
+  --error: #ff6b6b; /* 6.67 on --bg */
+  --warn: #ffb454; /* 10.50 / - / 8.78 */
+  --separate: #c9a227; /* 7.65 / - / 6.40; amounts listed apart from the total */
+  /* Muted zero category row: was #5a6573 (3.12 on --bg, 2.61 on hover, fails 1.4.3). */
+  --zero: #848f9c; /* 5.63 / - / 4.71 */
+
+  /* Lines and chip borders, on --bg (decorative) */
+  --line: #233040; /* 1.38 */
+  --guide: #2a3645; /* 1.51 */
+  --row-line: #131922; /* 1.05 */
+  --warn-border: #5a4320; /* 1.99 */
+  --accent-border: #234a6b; /* 2.00 */
+
+  /* Chart series (non-text fills), on --bg; adjacent CVD ΔE >= 10.1 */
+  --series-1: #338ced; /* 5.39 */
+  --series-2: #e76624; /* 5.57 */
+  --series-3: #00a888; /* 6.13 */
+  --series-4: #d28e05; /* 6.71 */
+  --series-5: #e24d8b; /* 5.00 */
+  --series-6: #0aac23; /* 6.12 */
+  --series-7: #9887ef; /* 6.21 */
+  --series-8: #eb6263; /* 5.69 */
+  /* Icicle labels on .series-N: dark --bg (#0f1419) text, so each ratio equals the series
+     ratio above (5.00-6.71). */
+  /* Neutral block (root without an environment, "N smaller"): 1.93 on --bg, fails 1.4.11
+     alone, so it carries a 1 px --muted outline (6.22 on --bg; 3.22 on the fill). Label:
+     --text, 7.00 on it. */
+  --neutral-fill: #3a4656;
+  /* Icicle compare: label --bg (#0f1419) on each fill, WCAG 2.x. "No
+     change" and "gone" use --neutral-fill with the --text label (7.00) and the --muted outline. */
+  --diff-up1: #f5b49a; /* 10.47 */
+  --diff-up2: #f0845f; /* 7.20 */
+  --diff-up3: #e8503a; /* 4.97 */
+  --diff-down1: #9cc4f0; /* 10.20 */
+  --diff-down2: #5fa2ee; /* 6.95 */
+  --diff-down3: #3b86e0; /* 5.00 */
+  --diff-new: #c9b2f5; /* 9.85 */
+  /* "Gone" 45° hatch lines over --neutral-fill: --text on the line 5.29, so the label keeps
+     >= 4.5:1 where it crosses one (decorative: 1.32 on the fill; "gone" is also text). */
+  --diff-hatch: #4b5869;
+  /* Node graph: 5 amber steps over share of parent amount, measured against
+     a --bg (#0f1419) label; node labels themselves sit on --bg in --text (13.52). */
+  --amber-1: #fbe6c2; /* 15.16 */
+  --amber-2: #f6cd84; /* 12.33 */
+  --amber-3: #eeb04c; /* 9.65 */
+  --amber-4: #de9122; /* 7.21 */
+  --amber-5: #c27410; /* 5.11 */
+  /* Selection ring: white outer, --bg inner line; white on --bg 18.51. */
+  --select-ring: #ffffff;
+  /* Explorer: the selected segment / outline row fill. Text on it:
+     --text 9.59, white 15.4, --accent 4.98; --muted is 4.41 (fails), so selected rows use --text. */
+  --selected: #17324d; /* 1.41 */
+  /* Node-graph layout lines (decorative; the outline carries containment). */
+  --edge: #3a4a5e; /* 2.05 */
+  /* Attached-disk edge labels ("LUN 0 · ReadOnly"), text on --bg. The disk line is --series-7. */
+  --disk-label: #b9adf7; /* 9.15 */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+/* Header: logo, then the tabs right after it; the portal slot for the Cost and
+   Optimization controls sits at the right. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.bar > .controls {
+  margin-left: auto;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.controls label {
+  color: var(--muted);
+}
+
+.controls input,
+.controls button {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.3rem 0.55rem;
+  font: inherit;
+}
+
+.controls button {
+  cursor: pointer;
+}
+.controls button:hover {
+  border-color: var(--accent);
+}
+
+main {
+  padding: 1rem 1.25rem 3rem;
+}
+
+.note {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status {
+  min-height: 1.2rem;
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+}
+.status.error {
+  color: var(--error);
+}
+
+.tree-head,
+.row {
+  display: grid;
+  grid-template-columns: 1fr 14rem 12rem 9rem 7rem;
+  /* Without a gap the Cost row's "Explore" link ran into the type column. */
+  column-gap: 0.75rem;
+  align-items: center;
+}
+
+.tree-head {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.th-amount,
+.th-pct {
+  text-align: right;
+}
+.th-type,
+.th-rg {
+  text-align: left;
+}
+
+.row {
+  padding: 0.28rem 0.5rem;
+  border-bottom: 1px solid var(--row-line);
+  cursor: default;
+}
+.row.has-children {
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--row-hover);
+}
+
+.row .name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* A guide every 1.35rem (a 1rem step plus the 0.35rem .name gap): TreeRow draws one span of
+   depth * 1.35rem - 0.35rem. */
+.indent {
+  display: inline-block;
+  align-self: stretch;
+  flex: 0 0 auto;
+  background: repeating-linear-gradient(to right, var(--guide) 0 1px, transparent 1px 1.35rem);
+}
+
+.twisty {
+  flex: 0 0 1rem;
+  width: 1rem;
+  color: var(--muted);
+  text-align: center;
+  user-select: none;
+  transition: transform 0.1s ease;
+}
+.twisty.leaf {
+  visibility: hidden;
+}
+
+button.twisty {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+button.twisty:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* Azure names are bidi-isolated (long and unicode names). */
+.label,
+.type,
+.rg {
+  unicode-bidi: isolate;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lvl {
+  font-size: 0.68rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 0.3rem;
+  margin-left: 0.35rem;
+  flex: 0 0 auto;
+}
+.lvl-unknown {
+  color: var(--warn);
+  border-color: var(--warn-border);
+}
+.lvl-category {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+/* Drill-down link on Cost and Trends rows. In a Cost row's flex name cell it never
+   shrinks, so the label keeps its ellipsis and the amount / % columns stay in place (flex and
+   margin only apply there). --accent on --bg / --row-hover: 7.03 / 5.88 (see the variable). */
+.explore-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+.explore-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* The "show" action under the findings: a button that reads as a link
+   (--accent on --bg 7.03, see the variable). */
+.zero-hidden button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.zero-hidden button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.amount,
+.pct {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.amount {
+  color: var(--text);
+}
+.pct {
+  color: var(--muted);
+}
+
+.type,
+.rg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 0.5rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.type {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.row[data-level='tenant'] .label {
+  font-weight: 600;
+  color: var(--accent);
+}
+.row[data-level='category'] .label {
+  color: var(--muted);
+}
+/* Meter names wrap instead of truncating; the amount / % columns keep their width. */
+.row[data-level='meter'] .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A zero category leaf is kept for completeness but dimmed. */
+.row.zero .label,
+.row.zero .amount,
+.row.zero .pct {
+  color: var(--zero);
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+.tab {
+  appearance: none;
+  background: none;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 16px 12px 13px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* opt controls reuse the .controls input/button styling; add the select + checkbox */
+.controls select {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.3rem 0.55rem;
+  font: inherit;
+  cursor: pointer;
+}
+.controls .chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+/* The CSV export link in the header (--accent on --panel 6.57, see the variable). */
+.controls .download {
+  color: var(--accent);
+}
+.controls .download:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.age {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---- Optimization panel ---- */
+.opt-summary {
+  margin: 0.25rem 0 0.75rem;
+}
+.headline {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.headline-val {
+  font-size: 1.6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--accent);
+}
+.headline-lbl {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.opt-section-head {
+  margin: 1.1rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+.coverage {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+/* ---- Findings (flat list + separate sections) ---- */
+.finding {
+  display: grid;
+  grid-template-columns: 1fr auto 11rem;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.32rem 0.5rem;
+  border-bottom: 1px solid var(--row-line);
+}
+.finding:hover {
+  background: var(--row-hover);
+}
+
+.f-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  unicode-bidi: isolate;
+}
+.f-meta {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.f-amount {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+}
+.f-amount.separate {
+  color: var(--separate);
+}
+/* Finding detail (action + evidence): its own full-width grid row, so it wraps under the name
+   and never squeezes the amount column. Pairs: --text 13.52 / 11.31, --muted 6.22 / 5.20 (bg / hover). */
+.f-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+/* Unified rollup leaves: one line per finding of the target, under its row. */
+.leaf-finding {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.1rem 0 0.25rem;
+}
+.f-action {
+  color: var(--text);
+  font-weight: 600;
+}
+.f-target,
+.f-facts,
+.f-trust,
+.f-kubectl {
+  color: var(--text);
+}
+.f-guidance {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+}
+.f-cands summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.f-cands ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+.chip {
+  font-size: 0.68rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 0.3rem;
+  white-space: nowrap;
+}
+.chip.f-kind {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.chip.f-stale {
+  color: var(--warn);
+  border-color: var(--warn-border);
+}
+/* "Low use": neutral/info --accent, apart from the amber "stale" chip. --accent #4aa3ff
+   on --bg / --panel / --row-hover: 7.03 / 6.57 / 5.88. The text is the cue; the border is decorative. */
+.chip.f-low-use {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+/* ---- Trends panel ---- */
+/* Categorical slots in fixed order: the dark-mode steps of the dataviz reference
+   palette (--series-1..8, ratios in :root). */
+.series-1 {
+  fill: var(--series-1);
+  background: var(--series-1);
+}
+.series-2 {
+  fill: var(--series-2);
+  background: var(--series-2);
+}
+.series-3 {
+  fill: var(--series-3);
+  background: var(--series-3);
+}
+.series-4 {
+  fill: var(--series-4);
+  background: var(--series-4);
+}
+.series-5 {
+  fill: var(--series-5);
+  background: var(--series-5);
+}
+.series-6 {
+  fill: var(--series-6);
+  background: var(--series-6);
+}
+.series-7 {
+  fill: var(--series-7);
+  background: var(--series-7);
+}
+.series-8 {
+  fill: var(--series-8);
+  background: var(--series-8);
+}
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+/* Neutral key for the reservation hatch (same 45° direction as the SVG pattern). */
+.swatch-hatch {
+  background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, var(--bg) 2px 4px);
+  outline: 1px solid var(--muted);
+}
+
+.swatch-est {
+  background: transparent;
+  outline: 1.5px dashed var(--text);
+  opacity: 0.8;
+}
+
+.trend-chart {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+.trend-chart svg {
+  display: block;
+}
+.trend-chart .grid {
+  stroke: var(--guide);
+  stroke-width: 1;
+}
+.trend-chart .axis {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.trend-chart .tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-chart .total {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.trend-chart .hatch-line {
+  stroke: var(--bg);
+  stroke-width: 2;
+  stroke-opacity: 0.55;
+}
+/* Estimated (in-progress) month: faded fill plus a dashed outline, so it is told
+   apart from actuals by shape, not colour alone. */
+.trend-chart g.est {
+  opacity: 0.75; /* series blends 3.28-4.26 on --bg (WCAG 1.4.11) */
+}
+.trend-chart .est-outline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+/* position: relative contains the visually hidden, absolutely positioned .est-note / .mtd spans:
+   without it their containing block is outside the scroller and they widened the page (Trends
+   scrolled sideways by ~33 px at 1440 px). */
+.trend-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+.trend-table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.trend-table caption {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 0.4rem;
+}
+.trend-table th,
+.trend-table td {
+  padding: 0.28rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.trend-table thead th {
+  color: var(--muted);
+  font-weight: normal;
+}
+.trend-table .num {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.trend-table tbody tr:hover {
+  background: var(--row-hover);
+}
+.trend-table tfoot th,
+.trend-table tfoot td {
+  font-weight: 600;
+  color: var(--accent);
+  border-top: 1px solid var(--muted);
+}
+.trend-table tr.sub th {
+  padding-left: 1.75rem;
+}
+.trend-table tr.sub th,
+.trend-table tr.sub td {
+  color: var(--muted);
+  font-weight: normal;
+}
+.trend-table tfoot tr.sub th,
+.trend-table tfoot tr.sub td {
+  border-top: 0;
+}
+/* Estimate annotations ("data through" note, MTD actual): hidden visually, shown as a
+   hover title on the cell, still read by screen readers. */
+.trend-table .est-note,
+.trend-table .mtd {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.trend-table [title] {
+  cursor: help;
+}
+
+/* ---- Explore. Only existing pairs: --text/--muted/--accent on --bg and
+   --panel, ratios noted at their variables. ---- */
+/* The explorer is full-bleed: it cancels main's padding, the toolbar spans the width and
+   every other row keeps a 20 px side margin. */
+.explore {
+  margin: -1rem -1.25rem 0;
+}
+.explore > :not(.explore-toolbar) {
+  margin-left: 20px;
+  margin-right: 20px;
+}
+.explore-toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.explore-toolbar .tool-label {
+  color: var(--muted);
+}
+.explore-toolbar .tool-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+.explore-toolbar select {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.explore-toolbar .tool-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.explore-toolbar .tool-btn {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.explore-toolbar .tool-btn svg {
+  vertical-align: -2px;
+}
+.explore-toolbar .tool-btn[aria-pressed='true'] {
+  background: var(--selected);
+}
+/* "N / 400 nodes" (graph): --muted on --bg 6.22. */
+.explore-toolbar .node-chip {
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.ctl-reason {
+  margin-left: 0.5rem;
+  color: var(--muted);
+}
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.seg {
+  position: relative;
+  padding: 6px 12px;
+  background: var(--input-bg);
+  color: var(--text);
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg:last-child {
+  border-right: 0;
+}
+/* Beats `.controls label` (muted): unselected segments are --text on --input-bg (13.83). */
+.controls .seg {
+  color: var(--text);
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Selected segment: white (--select-ring) on --selected, 15.4. */
+.controls .seg:has(input:checked) {
+  background: var(--selected);
+  color: var(--select-ring);
+  font-weight: 600;
+}
+.seg:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.seg:has(input:disabled) {
+  cursor: not-allowed;
+}
+/* Breadcrumb row: crumbs, then the right-aligned hint. */
+.crumbs-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 0 6px;
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.crumbs li + li::before {
+  content: '›';
+  margin-right: 0.35rem;
+  color: var(--muted);
+}
+/* The graph's crumbs: a static hierarchy label, " / " separators, amount per crumb. */
+.crumbs.labelled ol {
+  align-items: baseline;
+  gap: 0;
+  margin: 0;
+}
+.crumbs.labelled li {
+  display: inline-flex;
+  align-items: baseline;
+}
+.crumbs.labelled li + li::before {
+  content: none;
+}
+.crumbs .crumb-label {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-right: 6px;
+}
+.crumbs .crumb-sep {
+  color: var(--muted);
+  padding: 0 8px;
+}
+.crumbs.labelled a {
+  text-decoration: none;
+}
+.crumbs [aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.crumbs .crumb-amount {
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.crumbs-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* The status lines under the breadcrumb (13 px --muted). */
+.explore > .status,
+.explore-statusline {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.explore a {
+  color: var(--accent);
+}
+.explore a:focus-visible,
+.level-table summary:focus-visible,
+.util-table summary:focus-visible,
+.kept-findings summary:focus-visible,
+.check-coverage summary:focus-visible,
+.changes > summary:focus-visible,
+.f-cands summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.explore-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1rem;
+  align-items: start;
+}
+.explore-canvas {
+  min-width: 0;
+  min-height: 12rem;
+}
+/* The List view: the five-column cost table takes the full width (no panel column). */
+.explore-body.list {
+  display: block;
+}
+/* The details card (shared by every view): 18 px name, stacked facts, uppercase
+   section heads. --text / --muted / --accent on --panel: 12.64 / 5.81 / 6.57. */
+.explore-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.explore-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 18px;
+  font-weight: 600;
+}
+.explore-panel h3 {
+  margin: 16px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.explore-panel dl {
+  margin: 12px 0 0;
+}
+.explore-panel dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.explore-panel dd {
+  margin: 0 0 8px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+/* The graph's card. */
+.panel-kicker {
+  color: var(--muted);
+  font-size: 12px;
+}
+.graph-panel h2 {
+  margin: 0;
+}
+/* Amount and share on one baseline row; the share wraps inside its own box, never below the amount. */
+.panel-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.panel-amount {
+  flex: none;
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  color: var(--accent);
+}
+.panel-share {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.explore-panel ul.panel-disks {
+  list-style: none;
+  padding: 0;
+}
+.panel-disks li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--row-line);
+  font-size: 13px;
+}
+.panel-disks li:last-child {
+  border-bottom: 0;
+}
+.panel-disk {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-disk a,
+.panel-goto a {
+  text-decoration: none;
+}
+.panel-disk-note,
+.panel-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.panel-note {
+  margin: 6px 0 0;
+}
+/* Categories and meters in the panel's list style: 13 px rows, amount right in mono;
+   meters indented 12 px, 12 px --muted (5.81 on --panel). */
+.explore-panel ul.categories {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.explore-panel ul.categories ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+}
+.categories > li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--row-line);
+  font-size: 13px;
+}
+.categories > li:last-child {
+  border-bottom: 0;
+}
+.cat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.cat-row .amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.categories ul .cat-row {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.categories ul .cat-row .amount {
+  color: var(--muted);
+}
+.panel-goto a,
+.panel-goto button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+/* "Go to" actions look like the links beside them (--accent on --panel 6.57). */
+.panel-goto button {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-family: inherit;
+  cursor: pointer;
+}
+.panel-goto button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.explore-panel ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+/* Amortized reservation is not a meter; said in --muted text (5.81 on --panel). */
+.explore-panel .meter-kind {
+  color: var(--muted);
+}
+/* Read by screen readers only (e.g. the commas between an outline item's parts). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Node graph: the 280 px outline (the keyboard path and text fallback) and the panel;
+   the canvas goes between them. Names wrap, the amount column never shrinks.
+   Existing pairs only: --text/--muted/--accent on --panel. */
+/* Layout: outline 250 px, canvas, panel 300 px, as cards in a flex row. */
+.explore-body.graph {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-bottom: 12px;
+}
+.explore-body.graph > .explore-panel {
+  flex: 0 0 300px;
+  width: 300px;
+}
+.graph-outline-card {
+  position: relative; /* contains its .sr-only spans, like .trend-table-wrap */
+  flex: 0 0 250px;
+  width: 250px;
+  padding: 10px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.card-head {
+  padding: 0 12px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.card-foot {
+  margin: 10px 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.graph-outline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.graph-item {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 3px 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+/* Selected: --text on --selected 9.59 (--muted would be 4.41, so the amount and twisty go --text). */
+.graph-item[aria-selected='true'] {
+  background: var(--selected);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.graph-item[aria-selected='true'] .graph-twisty,
+.graph-item[aria-selected='true'] .graph-amount,
+.graph-item[aria-selected='true'] .graph-muted {
+  color: var(--text);
+}
+.graph-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.graph-twisty {
+  flex: 0 0 10px;
+  width: 10px;
+  color: var(--muted);
+}
+.graph-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.graph-amount {
+  flex: none;
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.graph-muted,
+.graph-state {
+  color: var(--muted);
+}
+.graph-state {
+  flex: none;
+  font-size: 11px;
+}
+/* Node-graph canvas: between the outline and the panel. React Flow's
+   styles sit in the `xyflow` layer, so these unlayered rules win. The canvas needs an explicit
+   height (the grid aligns items to the start). */
+.explore-body.graph > .explore-canvas {
+  flex: 1;
+}
+.graph-canvas {
+  height: 640px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  --xy-background-color: var(--bg);
+  --xy-background-pattern-color: var(--line);
+  --xy-edge-stroke: var(--edge);
+  --xy-edge-stroke-width: 1.2;
+  --xy-edge-label-background-color: var(--bg);
+  --xy-edge-label-color: var(--text); /* 13.52 */
+  --xy-attribution-background-color: transparent;
+}
+/* "React Flow" attribution, bottom right: 10 px --muted on --bg, 6.22. */
+.graph-canvas .react-flow__attribution {
+  padding: 0;
+  margin: 0 10px 6px 0;
+  font-size: 10px;
+}
+.graph-canvas .react-flow__attribution a {
+  color: var(--muted);
+  text-decoration: none;
+}
+/* Attached-disk edges: --series-7 at 2 px, dashed to a stub; labels always shown in
+   --disk-label, 11 px. */
+.graph-canvas .gedge.rel.disk .react-flow__edge-path,
+.swatch-edge.disk line {
+  stroke: var(--series-7);
+  stroke-width: 2;
+}
+.graph-canvas .gedge.rel.disk.stub .react-flow__edge-path {
+  stroke-dasharray: 5 3;
+}
+.graph-canvas .gedge.rel.disk .react-flow__edge-textwrapper {
+  visibility: visible;
+}
+/* An arc's own label (ArcEdge): at the arc's leftmost point, end-anchored, with a --bg halo;
+   --accent on --bg 7.03 for other relations, --disk-label 9.15 for disks. */
+.graph-canvas .arc-label {
+  fill: var(--accent);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.graph-canvas .gedge.disk .arc-label {
+  fill: var(--disk-label);
+}
+.graph-canvas .gedge.rel.disk .react-flow__edge-text {
+  fill: var(--disk-label);
+  font-size: 11px;
+}
+/* Relation edges (drawn only for an expanded root): --accent,
+   7.03 on --bg, one dash pattern per type; the legend names each pattern, so colour is never the
+   only cue. Every other type shows its label on hover. Disk edges are the exception: their
+   "LUN 0 · ReadOnly" labels are always shown, although they can pile up near the VM and
+   over disk names. React Flow marks a non-selectable edge without onClick
+   `inactive` (pointer-events: none), so relation edges take pointer events back for the hover. */
+.graph-canvas .gedge.rel .react-flow__edge-path,
+.swatch-edge line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.graph-canvas .react-flow__edge.gedge.rel {
+  pointer-events: visibleStroke;
+}
+.graph-canvas .gedge.rel .react-flow__edge-textwrapper {
+  visibility: hidden;
+}
+.graph-canvas .gedge.rel:hover .react-flow__edge-textwrapper {
+  visibility: visible;
+}
+.rel-has_nic {
+  --rel-dash: 6 3;
+}
+.rel-uses_public_ip {
+  --rel-dash: 2 3;
+}
+.rel-in_lb_pool {
+  --rel-dash: 10 4;
+}
+.rel-has_node_pool {
+  --rel-dash: 10 3 2 3;
+}
+.rel-private_link_to {
+  --rel-dash: 4 2 1 2;
+}
+.rel-manages_rg {
+  --rel-dash: 14 4 4 4;
+}
+.graph-canvas .gedge.rel .react-flow__edge-path,
+.swatch-edge line {
+  stroke-dasharray: var(--rel-dash, none);
+}
+.swatch-edge {
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+/* "shared by N" badge: --text on --bg (13.52), --muted border. */
+.gnode-badge {
+  padding: 0 4px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.graph-canvas .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Three separate 30 px zoom buttons top left (--text on --input-bg 13.83); the
+   150 x 120 minimap bottom right, lifted above React Flow's attribution. Its mask is a
+   translucent --panel, so nodes outside the viewport still show through. */
+.graph-canvas {
+  --xy-controls-button-background-color: var(--input-bg);
+  --xy-controls-button-background-color-hover: var(--row-hover); /* --text on it: 11.31 */
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--line);
+  --xy-controls-box-shadow: none;
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--panel) 60%, transparent);
+  --xy-minimap-mask-stroke-color: var(--accent);
+  --xy-minimap-mask-stroke-width: 10;
+  --xy-minimap-node-background-color: var(--muted);
+}
+.graph-canvas .react-flow__controls {
+  margin: 10px;
+}
+.graph-canvas .react-flow__controls-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-bottom: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.graph-canvas .react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+  fill: none;
+}
+.graph-canvas .react-flow__minimap {
+  margin: 0 10px 26px 0;
+  border: 1px solid var(--line);
+}
+.graph-canvas .react-flow__controls-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Nodes: 11.5 px labels with a --bg halo, so an edge passing behind a label
+   never runs through its text (same --text on --bg pair, 13.52). Labels are never cut: one line,
+   as wide as the text (the tidy layout gives every leaf its own row band, so a long one-line label
+   runs right without meeting another node's row). */
+.gnode,
+.gnode-rest {
+  width: max-content;
+  font-size: 11.5px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.gnode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gnode-dot {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.amber-1 {
+  background: var(--amber-1);
+}
+.amber-2 {
+  background: var(--amber-2);
+}
+.amber-3 {
+  background: var(--amber-3);
+}
+.amber-4 {
+  background: var(--amber-4);
+}
+.amber-5 {
+  background: var(--amber-5);
+}
+/* zero / negative: neutral fill + 45° --muted hatch, as the legend swatch, plus the ≥ 3:1 --muted
+   outline (3.22 on the fill). */
+.gnode-dot.zero {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--muted) 0 1.5px,
+    var(--neutral-fill) 1.5px 5px
+  );
+  outline: 1px solid var(--muted);
+}
+.graph-legend .hatch-fill {
+  fill: var(--neutral-fill);
+}
+.graph-legend .hatch-line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+/* Stub: a dashed --text ring just outside the fill (13.52 on --bg), never on the amber. */
+.gnode-dot.stub {
+  outline: 1.2px dashed var(--text);
+  outline-offset: 0;
+}
+.graph-legend .stub-ring {
+  fill: none;
+  stroke: var(--text);
+  stroke-dasharray: 2 2;
+}
+/* Selected: a white 2 px ring at the dot's radius + 4. */
+.gnode.selected .gnode-dot {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--select-ring);
+}
+.gnode-rest.selected .gnode-pill {
+  box-shadow:
+    0 0 0 1px var(--bg),
+    0 0 0 3px var(--select-ring);
+}
+/* In flight: a spinner ring (still under reduced motion, where it does not turn). */
+.gnode-dot.loading::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--muted);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: gnode-spin 0.9s linear infinite;
+}
+@keyframes gnode-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gnode-dot.loading::after {
+    animation: none;
+  }
+}
+/* React Flow renders the edge layer before the node layer, neither with a z-index (style.css
+   13.0.3; DOM order asserted in GraphView.test.tsx), so the halo sits over the lines. */
+.gnode-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--text);
+  text-shadow:
+    0 0 2px var(--bg),
+    0 0 2px var(--bg),
+    0 0 3px var(--bg);
+}
+/* Expanded: below-left of the dot (left / top are inline geometry from the dot's size). */
+.gnode.expanded .gnode-label {
+  position: absolute;
+  width: max-content;
+}
+.gnode-line {
+  display: flex;
+  white-space: nowrap;
+}
+.gnode-name {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.gnode-amount {
+  flex: none;
+  white-space: pre;
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--muted); /* 6.22 on --bg */
+}
+.gnode-note {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.gnode-failed {
+  align-self: flex-start;
+  padding: 0 4px;
+  border: 1px solid var(--error);
+  border-radius: 3px;
+  color: var(--error);
+}
+.gnode-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+}
+/* The rest pill: --text on --guide 8.96, --muted border. */
+.gnode-pill {
+  padding: 2px 12px;
+  background: var(--guide);
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.gnode-mono {
+  font-family: ui-monospace, Menlo, monospace;
+}
+/* The "11–50 · N more loaded · €X · show" chip: an action, so --accent text on
+   --bg (7.03), transparent with a dashed --muted border. */
+.gnode-pill.gnode-more {
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--accent);
+  white-space: nowrap; /* one line, a pill; the node is as wide as the chip */
+}
+.graph-more {
+  color: var(--accent); /* 6.57 on --panel */
+}
+/* Legend under the canvas: 13 px --muted on --bg (6.22). */
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin: 10px 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.graph-legend ul {
+  display: contents;
+  list-style: none;
+}
+.legend-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.legend-steps {
+  display: flex;
+  gap: 2px;
+}
+.legend-step {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 64px;
+  font-size: 11px;
+}
+.legend-bar {
+  height: 10px;
+}
+.graph-legend .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.graph-legend .swatch-edge {
+  margin-right: 0;
+}
+/* "What moved": fixed numeric columns stay in the 340 px panel; names wrap.
+   Existing pairs only (--text, --muted on --panel). */
+.explore-panel .movers {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+/* Fits "−PLN 12,345,678.90" (18 characters; the no-break space after the code never wraps). */
+.explore-panel .movers .col-delta {
+  width: 9.5rem;
+}
+.explore-panel .movers .col-dpct {
+  width: 4.75rem;
+}
+.explore-panel .movers th,
+.explore-panel .movers td {
+  padding: 0.15rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.explore-panel .movers thead th {
+  color: var(--muted);
+  font-weight: normal;
+}
+.explore-panel .movers th[scope='row'] {
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+.explore-panel .movers .num {
+  text-align: right;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.explore-panel .movers .tag {
+  color: var(--muted);
+}
+.level-table summary,
+.util-table summary,
+.kept-findings summary,
+.check-coverage summary,
+.changes > summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+/* Fixed columns: names and not-drawn paths wrap, so amount and % stay in view. */
+.level-table .level-grid {
+  table-layout: fixed;
+  width: 100%;
+}
+/* Fits "−PLN 12,345,678.90" (18 characters) with the cell padding. */
+.level-table .level-grid .col-amount {
+  width: 11rem;
+}
+.level-table .level-grid .col-pct {
+  width: 7rem;
+}
+/* Compare: five fixed numeric/tag columns; below this width the wrapper scrolls
+   instead of squeezing the Name column to nothing. */
+.level-table .level-grid.compare {
+  min-width: 54rem;
+}
+.level-table .level-grid .col-tag {
+  width: 4.5rem;
+}
+.level-table .level-grid th[scope='row'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Icicle ---- */
+.icicle {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.icicle svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.icicle .blk {
+  cursor: pointer;
+}
+.icicle .blk:focus {
+  outline: none; /* the selection ring below is the focus indicator */
+}
+.icicle .blk > rect:first-child {
+  stroke: var(--bg);
+  stroke-width: 1;
+}
+.icicle .blk > rect.neutral {
+  fill: var(--neutral-fill);
+  stroke: var(--muted);
+}
+/* Compare fills: blocks and legend swatches; ratios at the --diff-* variables. */
+.diff-up1 {
+  fill: var(--diff-up1);
+}
+.diff-up2 {
+  fill: var(--diff-up2);
+}
+.diff-up3 {
+  fill: var(--diff-up3);
+}
+.diff-down1 {
+  fill: var(--diff-down1);
+}
+.diff-down2 {
+  fill: var(--diff-down2);
+}
+.diff-down3 {
+  fill: var(--diff-down3);
+}
+.diff-new {
+  fill: var(--diff-new);
+}
+.diff-hatch-line {
+  stroke: var(--diff-hatch);
+  stroke-width: 2;
+}
+.icicle .hatch {
+  pointer-events: none;
+}
+.diff-legend .note {
+  margin: 0.25rem 0;
+}
+.diff-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.diff-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.diff-legend .swatch {
+  width: 14px;
+  height: 14px;
+}
+.diff-legend rect.neutral {
+  fill: var(--neutral-fill);
+  stroke: var(--muted);
+}
+.icicle .dotted {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 2 3;
+}
+.icicle .lbl {
+  fill: var(--bg);
+  font-size: 12px;
+  pointer-events: none;
+}
+.icicle .lbl.light {
+  fill: var(--text);
+}
+/* Selection: 2.5 px white inset 1 px, plus a 1 px --bg inner line. */
+.icicle .ring-outer {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.icicle .ring-inner {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 1;
+  pointer-events: none;
+}
+/* Hover card: --text on --panel, 12.64. */
+.hover-card {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  max-width: 20rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.hover-card.kbd {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.hover-card .hc-amount,
+.hover-card .hc-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.hover-card .hc-pct {
+  color: var(--muted);
+}
+.icicle-skeleton div {
+  height: 2rem;
+  margin-bottom: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}

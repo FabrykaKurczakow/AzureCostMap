@@ -1,0 +1,30 @@
+# component-map.yaml — AzureCostMap classification FALLBACK
+#
+# Tags are the source of truth; this file is only a fallback. All three classification dimensions
+# (solution, component, environment) are read verbatim from Azure resource tags at sync time.
+# This file only (a) names which tag key carries each dimension, and (b) supplies a `component`
+# for resources that legitimately cannot carry a `component` tag (chiefly AKS-managed node-RG
+# resources). It is NOT an Azure Policy `allowedValues` set and NOT a closed vocabulary — the tool
+# accepts whatever the tags say. If you want a fixed vocabulary, enforce it outside the tool (for
+# example with Azure Policy); the tool reads values verbatim so messy real values (prod vs production, devel vs develop) surface as distinct
+# nodes — fail-loud visibility that drives tag cleanup, not silent normalization.
+#
+# Tree:  Tenant -> environment -> solution -> component -> ARM resource -> cost line (category x meter)
+#   - solution    : `solution` tag.    Precedence: tag -> parent of its managed RG (AKS/Databricks) -> unknown.
+#   - component   : `component` tag.    Precedence: tag -> component_by_type override -> unassigned.
+#   - environment : `environment` tag.  Precedence: tag -> parent of its managed RG (AKS/Databricks) -> unknown.
+
+# Tag keys carrying each dimension. Lowercase, no prefix.
+solution_tag_key:  solution
+component_tag_key: component
+env_tag_key:       environment
+
+# --- component_by_type: ARM resource type -> component (the ONLY fallback) ---
+# Fills `component` for resources that cannot carry a `component` tag — chiefly AKS-managed node-RG
+# resources (disks, load balancers, public IPs, PVCs). Keys are lowercased ARM resource types.
+# Small and curated: a true fallback, not a master list. Resources with no `component` tag and no
+# entry here resolve to `unassigned` (fail-loud).
+component_by_type:
+  microsoft.compute/disks:            storage
+  microsoft.network/loadbalancers:    network
+  microsoft.network/publicipaddresses: network
