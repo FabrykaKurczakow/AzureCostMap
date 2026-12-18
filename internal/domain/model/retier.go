@@ -148,15 +148,13 @@ func RetierRecommendations(c DiskRightsizeCandidate, v1 PremiumV1PriceSheet, v2 
 	cands := []retierCandidate{b.retierV1(v1), v2Cand, ssd, hdd}
 
 	current := NewMoney(b.currentUSD, USD).Micros()
-	best := -1
+	best, bestMicros := -1, current
 	for i, cand := range cands {
 		m := cand.cost.Micros()
-		if cand.Skipped != "" || m <= 0 || m >= current {
+		if cand.Skipped != "" || m <= 0 || m >= bestMicros {
 			continue
 		}
-		if best < 0 || m < cands[best].cost.Micros() {
-			best = i
-		}
+		best, bestMicros = i, m
 	}
 	if best < 0 {
 		return nil, "", nil
