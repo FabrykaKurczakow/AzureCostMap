@@ -224,7 +224,7 @@ port on 127.0.0.1 only. There is no login: see the warning in the [README](../RE
 
 ## Neo4j
 
-Docker Compose runs `neo4j:2026.10-community` with no plugins: AzureCostMap needs neither APOC nor
+Docker Compose runs `neo4j:2026.11-community` with no plugins: AzureCostMap needs neither APOC nor
 GDS. Data lives in the named volumes `neo4j_data` and `neo4j_logs`. The Neo4j browser is at
 <http://localhost:7474> (user `neo4j`, password `NEO4J_PASSWORD`).
 

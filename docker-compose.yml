@@ -30,7 +30,7 @@ x-app: &app
 
 services:
   neo4j:
-    image: neo4j:2026.10-community
+    image: neo4j:2026.11-community
     networks:
       - azurecostmap-net
     # Host ports bind to loopback only. Defaults are Neo4j's standard 7474/7687; override
@@ -61,7 +61,7 @@ services:
   #   NEO4J_PASSWORD=x docker compose --profile test up -d neo4j-test
   neo4j-test:
     profiles: ["test"]
-    image: neo4j:2026.10-community
+    image: neo4j:2026.11-community
     networks:
       - azurecostmap-net
     ports:

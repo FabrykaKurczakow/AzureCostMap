@@ -80,7 +80,7 @@ jobs:
     services:
       neo4j:
         # Keep the tag in step with docker-compose.yml.
-        image: neo4j:2026.10-community
+        image: neo4j:2026.11-community
         env:
           NEO4J_AUTH: neo4j/azurecostmaptest
         ports:
