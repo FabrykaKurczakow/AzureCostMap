@@ -98,15 +98,15 @@ Node keys are lowercased ARM ids where an ARM id exists. Properties are `snake_c
 
 | Label | Key (unique constraint) | Notes |
 |---|---|---|
-| `:Tenant` | `tenant_id` | The single root. Carries `billing_currency` once cost has been synced. |
+| `:Tenant` | `tenant_id` | The single root. Carries `billing_currency` once cost has been synced, and the hierarchy the graph was built with: `env_tag_key` and `hierarchy_keys` (the level tags, root to leaf; an empty list with no levels), recorded by the first sync. |
 | `:Subscription` | `subscription_id` | |
 | `:ResourceGroup` | `id` | `status` is `live` or `archived`. |
-| `:AzureResource` | `resource_id` | Real resources from Resource Graph, plus `cost-only` stubs and `synthetic` owners (see below). `status` is `live` or `archived`. Carries the classification `solution`, `component`, `environment`. |
+| `:AzureResource` | `resource_id` | Real resources from Resource Graph, plus `cost-only` stubs and `synthetic` owners (see below). `status` is `live` or `archived`. Carries the classification: `environment`, and `hierarchy`, a list with one value per configured hierarchy level, root to leaf (an empty list with no levels). |
 | `:CostLine` | `key` | One month's charge for one owner. `key` is `sha1(resource_id \| billing_period \| charge_type \| category \| metric \| pricing_category)`. `metric` is `actual` or `amortized`. |
 | `:Recommendation` | `key` | One finding. `key` is `sha1(kind \| target_resource_id)`. `status` is `open` or `stale`. |
 | `:DiskMetric` | `key` | Disk utilization percentiles for one data disk, LUN and window, from Azure Monitor. Written when the checks run; the previous run's metrics are deleted. |
 | `:ISFFamily` | `group` | An instance-size-flexibility group and its SKU ratios. |
-| `:SyncRun` | `run_id` | One sync: timestamp, billing period, whether checks ran, per-check coverage, change summary. |
+| `:SyncRun` | `run_id` | One sync: timestamp, billing period, whether checks ran, per-check coverage and change summary. |
 | `:ReservationPurchases` | `billing_period` | Per-order reservation purchase amounts for a month. |
 | `:ReservationUtilisation` | `key` (`order_id\|billing_period`) | One reservation order's purchase, use and waste for a complete month. |
 | `:MonthForecast` | `billing_period` | Inputs of the in-progress month's estimate. Kept off `:CostLine` so it never enters a reconciled total. |
@@ -121,6 +121,8 @@ Kinds of `:AzureResource` that are not real inventory:
   (`synthetic://reservations/<sub>`), per-subscription cost with a blank resource id
   (`synthetic://unattributed/<sub>`), and per-order reservation waste and unmatched use
   (`synthetic://reservation-waste/<order>`, `synthetic://reservation-unmatched/<order>`).
+  Their environment is `unknown`; their hierarchy is `shared` on every level above the deepest
+  and the bucket name on the deepest (see [Tagging](tagging.md#cost-with-no-resource-behind-it)).
 
 ### Relationships
 
@@ -179,6 +181,7 @@ logged instead). Neo4j writes are not transactional across steps.
 
 ```mermaid
 flowchart TD
+  A0["0. Hierarchy guard: config keys vs recorded keys"] --> A
   A["1. Scope check: list visible subscriptions"] --> B["2. Fetch containers, resources, VMSS instances (ARG)"]
   B --> C["3. Normalize keys, classify resources"]
   C --> D["4. Upsert tenant, subscriptions, RGs, resources; VM disk attachments"]
@@ -194,16 +197,24 @@ flowchart TD
   J --> Z
 ```
 
+0. **Hierarchy guard.** Logs the hierarchy (`hierarchy: environment > solution > component`) and
+   compares the configured `env_tag_key` and level tags with the ones recorded on the `:Tenant`.
+   If they are recorded and differ in any way, or none are recorded but the graph already holds
+   resources, the sync stops before writing anything: a graph holds one hierarchy, and changing it
+   needs a wipe and a re-sync of every month (see [Tagging](tagging.md#changing-the-hierarchy)).
+   On an empty graph it records them first, so a first sync that fails later is still guarded.
 1. **Scope check.** Lists the subscriptions the service principal can see and compares them
    with `azure.expected_subscriptions` minus `azure.deny_subscriptions`. No visible
    subscription is a hard failure; missing ones are a warning.
 2. **Crawl.** Fetches subscriptions and resource groups, then resources, then VMSS instances
    from Resource Graph, scoped to `azure.mgmt_group`.
 3. **Normalize and classify.** ARM ids are lowercased; two different raw ids that collide on
-   the lowercased key are logged and the second is skipped. Each resource gets `solution`,
-   `environment` and `component` from its tags and the component map (`component_by_type`
-   overrides by ARM type). Resources in an AKS or Databricks managed resource group inherit
-   `solution` and `environment` from the parent that owns the group.
+   the lowercased key are logged and the second is skipped. Each resource gets its
+   `environment` and one value per hierarchy level from its tags and the component map. Per
+   level: the resource's own tag, then (if the level sets `inherit_from_managed_rg`) the tag of
+   the AKS or Databricks resource that owns its managed resource group, then the level's
+   `by_type` map, then `unknown`; environment inherits the same way. A warning per level reports
+   how many resources ended up `unknown`. See [Tagging](tagging.md).
 4. **Upsert the hierarchy**, then the VM → disk attachment edges. Without `--month`, the other
    relation edges are written here too; with `--month` they are written after the cost pass, so
    that edges to cost-only stubs (such as VMSS OS disks) find their target.
@@ -215,7 +226,8 @@ flowchart TD
    checks price against a complete month.
 8. **Checks** (only when the billing period is the newest complete month). See
    [Findings](#findings).
-9. **Record the run.** Every sync writes a `:SyncRun`.
+9. **Record the run.** Every sync writes a `:SyncRun`. `serve` and `export` read the level names
+   from the `:Tenant`'s `hierarchy_keys`, never from the component map.
 
 If a webhook is configured, a wrapper posts the run's change summary after a successful sync
 that ran the checks. A failed post is logged and never fails the sync.
@@ -274,7 +286,8 @@ Every cost sync checks that money is conserved. Each check stops the sync when i
 | Amortized view | Amortized total vs actual total (amortization moves money, it does not create it) | 100 minor units |
 | Split | Σ consumer + Σ waste + Σ unmatched vs Σ `P` | 1 minor unit |
 
-The sync logs the stored total, fetched total and drift, plus a per-component breakdown.
+The sync logs the stored total, fetched total and drift, plus a breakdown by the deepest
+hierarchy level (everything is `unknown` with no levels).
 
 The separate `reconcile` subcommand is an external check: it ties the graph's per-subscription
 actual cost against a resource-level cost export in `.xlsx` form (columns located by header:
@@ -367,14 +380,20 @@ Before the first cost sync there is no currency, and the money routes answer 404
 `serve` reads the graph and never writes Azure or graph data. Routes (from
 `internal/adapter/inbound/http/handler.go`):
 
-- `GET /api/tree`, `/api/components`, `/api/trend`, `/api/budget`, `/api/graph`,
+- `GET /api/tree`, `/api/groups`, `/api/trend`, `/api/budget`, `/api/graph`,
   `/api/changes`, `/api/reservations/utilisation`
 - `GET /api/recommendations`, `/api/recommendations/unified`, per-kind views under
   `/api/recommendations/`, and `/api/recommendations/export.csv`
 - `/mcp`: MCP over streamable HTTP, stateless, JSON responses. Tools: `cost_trend`,
-  `cost_components`, `cost_tree`, `findings`, `graph_neighbourhood`, `budget_suggestion`,
+  `cost_groups`, `cost_tree`, `findings`, `graph_neighbourhood`, `budget_suggestion`,
   `changes_since_last_sync`. Each returns the JSON of its HTTP route (`cost_tree` cuts the
-  tree at a requested depth, `component` by default).
+  tree at a requested depth, the deepest hierarchy level by default).
+
+The tree, groups and export read the hierarchy level names from the `:Tenant`'s
+`hierarchy_keys`. A stored hierarchy that does not have one value per recorded key (the graph
+holds data from another hierarchy) fails the request rather than moving money between groups; so
+does a graph with no recorded keys. The API answers `409` with a generic message and logs the
+resource at error level.
 - `GET /healthz` (always 200) and `GET /readyz` (pings Neo4j)
 - `GET /`, `/index.html`, `/assets/*`: the SPA
 

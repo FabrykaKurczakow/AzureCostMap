@@ -90,8 +90,9 @@ type Resource struct {
 	//     properties.nodeResourceGroup, in the cluster's own subscription.
 	//   - ManagedResourceGroupID is the FULL RG id a Databricks workspace
 	//     (microsoft.databricks/workspaces) owns via properties.managedResourceGroupId.
-	// Resources inside the declared RG inherit the parent's solution+environment
-	// (DeclaredManagedRGID / BuildManagedRGInheritance).
+	// Resources inside the declared RG inherit the parent's environment and every
+	// hierarchy level with inherit_from_managed_rg (DeclaredManagedRGID /
+	// BuildManagedRGInheritance).
 	NodeResourceGroup      string
 	ManagedResourceGroupID string
 

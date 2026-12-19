@@ -24,7 +24,7 @@ const (
 // stored as cost-only, and a synthetic owner (not untracked even when archived).
 func untrackedRows() []model.CostRollupRow {
 	row := func(id, typ, status, cat string, amount float64) model.CostRollupRow {
-		return model.CostRollupRow{Environment: "prod", Solution: "s", Component: "c",
+		return model.CostRollupRow{Environment: "prod", Hierarchy: []string{"s", "c"},
 			ResourceID: id, ResourceName: id, Type: typ, Status: status, Category: cat, Amount: amount}
 	}
 	return []model.CostRollupRow{
@@ -110,7 +110,7 @@ func TestTrend_UntrackedNetsPerResource(t *testing.T) {
 		bare   = "/subscriptions/s1/resourceGroups/rg"
 	)
 	row := func(id, typ, status, cat string, amount float64) model.CostRollupRow {
-		return model.CostRollupRow{Environment: "prod", Solution: "s", Component: "c",
+		return model.CostRollupRow{Environment: "prod", Hierarchy: []string{"s", "c"},
 			ResourceID: id, ResourceName: id, Type: typ, Status: status, Category: cat, Amount: amount}
 	}
 	reader := &fakeTreeReader{periods: []string{"2026-11"}, byMonth: map[string][]model.CostRollupRow{"2026-11": {
@@ -148,7 +148,7 @@ func TestTrend_UntrackedAndPurchases(t *testing.T) {
 	reader := &fakeTreeReader{
 		periods: []string{"2026-10", "2026-11"},
 		byMonth: map[string][]model.CostRollupRow{
-			"2026-10": {{Environment: "prod", Solution: "s", Component: "c", ResourceID: utVM, ResourceName: "vm1",
+			"2026-10": {{Environment: "prod", Hierarchy: []string{"s", "c"}, ResourceID: utVM, ResourceName: "vm1",
 				Type: "microsoft.compute/virtualmachines", Status: "live", Category: model.CategoryCompute, Amount: 50}},
 			"2026-11": untrackedRows(),
 		},

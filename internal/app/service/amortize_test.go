@@ -178,7 +178,7 @@ func TestAmortization_RefundNetting(t *testing.T) {
 				t.Fatalf("pOrder = %v, want %s=%.2f %s=100", pOrder, orderA, tt.wantNetA, orderB)
 			}
 
-			result := model.Amortize(buildReservationOrders(usages, pOrder, subByOrder, logger), "2026-11", inventory, "EUR")
+			result := model.Amortize(buildReservationOrders(usages, pOrder, subByOrder, logger), "2026-11", inventory, "EUR", 2)
 			if err := reconcilePerOrder(result.PerOrder, "EUR", logger); err != nil {
 				t.Fatalf("per-order conservation: %v", err)
 			}

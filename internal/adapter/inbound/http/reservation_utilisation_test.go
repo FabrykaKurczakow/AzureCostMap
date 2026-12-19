@@ -28,7 +28,7 @@ func (f *fakeUtilisation) Utilisation(_ context.Context) (service.UtilisationRep
 
 func getUtilisation(t *testing.T, f *fakeUtilisation) *httptest.ResponseRecorder {
 	t.Helper()
-	h := NewHandler(&fakeTree{}, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, f, fstest.MapFS{}, zerolog.Nop()).Handler()
+	h := NewHandler(&fakeTree{}, &fakeTree{}, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, f, fstest.MapFS{}, zerolog.Nop()).Handler()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/reservations/utilisation", http.NoBody)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

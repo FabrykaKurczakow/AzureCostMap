@@ -7,7 +7,8 @@ serves a read-only web UI, a JSON API and an MCP endpoint over the result.
 
 It answers questions such as:
 
-- Where did the money go this month, by environment, solution, component, resource and meter?
+- Where did the money go this month, by environment, your tag hierarchy (solution and component by
+  default), resource and meter?
 - What changed since last month, and which resources drove the change?
 - What does a resource cost once its attached disks, NICs and IPs are counted?
 - Which reservations go unused, which resources should be reserved, and which disks, IPs, load
@@ -42,8 +43,9 @@ The UI has three tabs.
 - **Overview.** Amortized cost per environment for every synced month, with an estimate for the
   month in progress. It also shows a suggested budget for next month per environment: active
   reservations plus a smoothed on-demand forecast plus configurable headroom.
-- **Explore.** The cost tree (tenant > environment > solution > component > resource > cost
-  category > meter) in three views:
+- **Explore.** The cost tree (tenant > environment > your hierarchy levels > resource > cost
+  category > meter; by default the levels are solution > component, and you can configure any
+  number of tag levels) in three views:
   - **Icicle**, with a compare mode that colours every node by how much it grew or shrank against
     another month, plus a "top movers" list;
   - **List**, a table at each level;
@@ -76,7 +78,7 @@ Resources tagged `azurecostmap=keep` keep their delete-type findings out of the 
 
 - **HTTP API.** JSON under `/api/*`: the same data the UI shows.
 - **MCP.** A read-only MCP server at `/mcp` (streamable HTTP) with seven tools: cost trend,
-  components, cost tree, findings, graph neighbourhood, budget suggestion and changes since the
+  cost per hierarchy group, cost tree, findings, graph neighbourhood, budget suggestion and changes since the
   last sync.
 - **Webhook.** Optionally, `sync` posts its "since last sync" summary to a Slack or Microsoft
   Teams webhook.
@@ -161,8 +163,8 @@ go build -o bin/azurecostmap ./cmd/azurecostmap
 - [Configuration](docs/configuration.md): every setting, environment variable and flag
 - [Integrations](docs/integrations.md): HTTP API, MCP, webhook, findings CSV
 - [FOCUS export](docs/focus-export.md): columns, row rule, known gaps
-- [Tagging](docs/tagging.md): how resources are grouped into environments, solutions and
-  components
+- [Tagging](docs/tagging.md): how resources are grouped into environments and a configurable
+  tag hierarchy
 
 ## License
 

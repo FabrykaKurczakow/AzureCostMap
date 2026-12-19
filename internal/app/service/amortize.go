@@ -58,7 +58,7 @@ func (s *SyncService) ingestAmortization(ctx context.Context, run model.SyncRun,
 	}
 
 	// 5. Amortize.
-	result := model.Amortize(orders, billingPeriod, inventory, ccy)
+	result := model.Amortize(orders, billingPeriod, inventory, ccy, len(s.cfg.Classification.Levels))
 
 	// 6. Persist (combine waste+unmatched owners and consumer+waste+unmatched lines).
 	owners := make([]model.ResourceNode, 0, len(result.WasteOwners)+len(result.UnmatchedOwners))
@@ -260,14 +260,14 @@ func reconcilePerOrder(perOrder []model.OrderConservation, ccy model.Currency, l
 }
 
 // reconcileAmortizedView sums the amortized FinOps view from the graph, logs the
-// per-category and per-component breakdowns sorted desc, and asserts the
+// per-category and per-deepest-level breakdowns sorted desc, and asserts the
 // amortized-view total ties to the ACTUAL billed total within reconcileTolerance(ccy).
 // The reference is derived from the data itself (Σ actual = the SumCost total), not a
 // hardcoded invoice figure: amortization re-expresses the reservation purchase across
 // consumers/waste, so by construction the amortized view and the actual view must
 // total the same. A drift aborts.
 func (s *SyncService) reconcileAmortizedView(ctx context.Context, billingPeriod string, ccy model.Currency, logger zerolog.Logger) error {
-	total, byCategory, byComponent, err := s.store.SumAmortizedView(ctx, billingPeriod)
+	total, byCategory, byKey, err := s.store.SumAmortizedView(ctx, billingPeriod)
 	if err != nil {
 		return fmt.Errorf("summing amortized view for %s: %w", billingPeriod, err)
 	}
@@ -277,8 +277,8 @@ func (s *SyncService) reconcileAmortizedView(ctx context.Context, billingPeriod 
 		return fmt.Errorf("summing actual cost for %s: %w", billingPeriod, err)
 	}
 
-	logBreakdown(logger, billingPeriod, "category", model.CostReconciliation{Total: total, ByComponent: byCategory})
-	logBreakdown(logger, billingPeriod, "component", model.CostReconciliation{Total: total, ByComponent: byComponent})
+	logBreakdown(logger, billingPeriod, "category", model.CostReconciliation{Total: total, ByKey: byCategory})
+	logBreakdown(logger, billingPeriod, s.deepestLevelName(), model.CostReconciliation{Total: total, ByKey: byKey})
 
 	drift := total - actualTotal
 	if drift < 0 {
@@ -299,12 +299,15 @@ func (s *SyncService) reconcileAmortizedView(ctx context.Context, billingPeriod 
 }
 
 // logBreakdown emits one sorted-desc log line per dimension value, reusing
-// CostReconciliation.SortedBreakdown.
+// CostReconciliation.SortedBreakdown. The dimension ("category" or a hierarchy tag) is a
+// field value, not a field name: a configured tag could otherwise collide with the
+// line's other fields.
 func logBreakdown(logger zerolog.Logger, billingPeriod, dimension string, recon model.CostReconciliation) {
 	for _, b := range recon.SortedBreakdown() {
 		logger.Info().
 			Str("billing_period", billingPeriod).
-			Str(dimension, b.Component).
+			Str("dimension", dimension).
+			Str("key", b.Key).
 			Float64("amount", round2(b.Amount)).
 			Float64("pct", round2(b.Percent)).
 			Msgf("amortization reconciliation: %s breakdown", dimension)

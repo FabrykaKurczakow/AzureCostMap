@@ -8,8 +8,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,15 +24,16 @@ import (
 // SyncConfig carries the inventory scope and identity the sync needs, decoupled
 // from the config package so the application core depends on no infrastructure.
 //
-// ComponentMap drives FinOps classification (run during inventory sync).
-// Month, when set (YYYY-MM), turns on the cost ingest + reconcile pass for that
-// billing period; empty means inventory + classify only.
+// Classification drives FinOps classification (run during inventory sync): the
+// environment tag and the hierarchy levels. Month, when set (YYYY-MM), turns on the
+// cost ingest + reconcile pass for that billing period; empty means inventory +
+// classify only.
 type SyncConfig struct {
 	TenantID              string
 	MgmtGroup             string
 	ExpectedSubscriptions []string
 	DenySubscriptions     []string
-	ComponentMap          model.ComponentMap
+	Classification        model.Classification
 	Month                 string
 
 	// OrphanMinUnattachedDays is the minimum number of days a managed disk must
@@ -90,7 +93,7 @@ type SyncService struct {
 	now                func() time.Time // the run clock; tests pin it
 
 	// managedRGInheritance maps each managed-RG id declared in the current crawl to
-	// its parent's classified solution/environment. Set once per
+	// what its parent passes down (environment and own per-level tags). Set once per
 	// Sync from the fetched resources; read by realOwnerStub so cost-only stubs in a
 	// managed RG inherit the same way live inventory does. Nil outside a Sync run.
 	managedRGInheritance map[string]model.ManagedRGParent
@@ -130,6 +133,14 @@ func (s *SyncService) Sync(ctx context.Context) (model.SyncResult, error) {
 	run := model.SyncRun{ID: newRunID(), Timestamp: s.now().UTC(), TenantID: strings.ToLower(s.cfg.TenantID)}
 	runLogger := s.logger.With().Str("sync_run_id", run.ID).Logger()
 	runLogger.Info().Time("started_at", run.Timestamp).Msg("inventory sync starting")
+	hierarchy := strings.Join(append([]string{model.LevelEnvironment}, s.cfg.Classification.Keys()...), " > ")
+	runLogger.Info().Str("hierarchy", hierarchy).Msg("hierarchy: " + hierarchy)
+
+	// 0. Hierarchy guard, before any other write: a graph built with another hierarchy
+	//    cannot be mixed with this one. It records the signature on a fresh graph.
+	if err := s.guardHierarchy(ctx, run.TenantID); err != nil {
+		return model.SyncResult{}, err
+	}
 
 	// 1. Scope coverage — fail loud on an empty visible set; warn on missing.
 	scope, err := s.checkScopeCoverage(ctx, runLogger)
@@ -170,10 +181,11 @@ func (s *SyncService) Sync(ctx context.Context) (model.SyncResult, error) {
 	// Build the managed-RG inheritance map once and reuse it for
 	// both live inventory (ClassifyResources) and the cost-only stub path
 	// (realOwnerStub via s.managedRGInheritance): a resource in an AKS/Databricks-
-	// managed RG inherits solution+environment from the parent that declares the RG.
-	s.managedRGInheritance = model.BuildManagedRGInheritance(resources, s.cfg.ComponentMap)
-	model.ClassifyResources(resourceRows, resources, s.cfg.ComponentMap, s.managedRGInheritance)
-	logUnassigned(runLogger, resourceRows)
+	// managed RG inherits environment (and each level that has inherit_from_managed_rg)
+	// from the parent that declares the RG.
+	s.managedRGInheritance = model.BuildManagedRGInheritance(resources, s.cfg.Classification)
+	model.ClassifyResources(resourceRows, resources, s.cfg.Classification, s.managedRGInheritance)
+	logUnknownLevels(runLogger, s.cfg.Classification.Keys(), resourceRows)
 
 	// 4. Upsert the hierarchy: tenant → subscriptions → resource groups →
 	//    resources.
@@ -938,20 +950,62 @@ func newRunID() string {
 	return hex.EncodeToString(b[:])
 }
 
-// logUnassigned emits a count of resources that fell through classification to
-// 'unassigned'. It must trend to ~0; a jump is the signal to add the
-// 'component' tag or a component_by_type override.
-func logUnassigned(logger zerolog.Logger, rows []model.ResourceNode) {
-	unassigned := 0
-	for _, r := range rows {
-		if r.Component == model.ComponentUnassigned {
-			unassigned++
-		}
+// guardHierarchy compares the configured hierarchy signature (env_tag_key and the
+// ordered level keys) with the one the graph records:
+//   - recorded and different in any way (key order, name or count, or env_tag_key):
+//     refuse;
+//   - none recorded but the graph already holds resources (built before signatures
+//     were recorded): refuse;
+//   - none recorded on an empty graph: record it, before any other write, so a first
+//     sync that fails later is still guarded and a same-config rerun passes.
+func (s *SyncService) guardHierarchy(ctx context.Context, tenantID string) error {
+	want := s.cfg.Classification.Signature()
+	state, err := s.runs.HierarchyState(ctx)
+	if err != nil {
+		return fmt.Errorf("reading recorded hierarchy: %w", err)
 	}
-	if unassigned > 0 {
+	const fix = `wipe the graph and re-sync every month (see docs/tagging.md "Changing the hierarchy")`
+	switch {
+	case state.Found && state.Recorded.Equal(want):
+		return nil
+	case state.Found:
+		var diffs []string
+		if !slices.Equal(state.Recorded.Keys, want.Keys) {
+			diffs = append(diffs, fmt.Sprintf("graph has %v, config has %v", state.Recorded.Keys, want.Keys))
+		}
+		if state.Recorded.EnvTagKey != want.EnvTagKey {
+			diffs = append(diffs, fmt.Sprintf("graph has env_tag_key %q, config has %q", state.Recorded.EnvTagKey, want.EnvTagKey))
+		}
+		return fmt.Errorf("hierarchy changed: %s; %s", strings.Join(diffs, "; "), fix)
+	case state.HasResources:
+		return errors.New(`graph was built without a recorded hierarchy; wipe and re-sync every month (see docs/tagging.md "Changing the hierarchy")`)
+	}
+	if err := s.runs.RecordHierarchy(ctx, tenantID, want); err != nil {
+		return fmt.Errorf("recording hierarchy: %w", err)
+	}
+	return nil
+}
+
+// logUnknownLevels emits, after classification, one WARN per hierarchy level that has
+// any resource classified 'unknown' (no tag and no fallback). It must trend to ~0; a
+// level near 100% usually means a mistyped tag key.
+func logUnknownLevels(logger zerolog.Logger, keys []string, rows []model.ResourceNode) {
+	for i, key := range keys {
+		unknown := 0
+		for _, r := range rows {
+			if i < len(r.Hierarchy) && r.Hierarchy[i] == model.GroupUnknown {
+				unknown++
+			}
+		}
+		if unknown == 0 {
+			continue
+		}
+		pct := float64(unknown) / float64(len(rows)) * 100
 		logger.Warn().
-			Int("unassigned", unassigned).
+			Str("dimension", key).
+			Int("unknown", unknown).
 			Int("total", len(rows)).
-			Msg("resources classified as 'unassigned' (no 'component' tag and no component_by_type override match)")
+			Float64("pct", round2(pct)).
+			Msgf("level=%s unknown=%d of %d resources (%.1f%%)", key, unknown, len(rows), pct)
 	}
 }

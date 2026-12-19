@@ -38,7 +38,7 @@ DETACH DELETE c
 // follows converges EXISTING cost-artifact owners (synthetic / cost-only) back to
 // status='live' and refreshes their seen-bookkeeping every run. The heal also
 // re-derives the scalars that are a deterministic function of the owner's identity
-// (subscription_id, name, solution, component, type), so a pre-existing owner created by an
+// (subscription_id, name, hierarchy, environment, type), so a pre-existing owner created by an
 // earlier run with a blank or stale value (e.g. a reservation-waste owner with a
 // blank subscription_id) converges to the correct value; ON CREATE alone would
 // freeze it. This restores an owner that a sweep predating the type-exclusion (or
@@ -56,8 +56,7 @@ ON CREATE SET res.id_raw          = row.resource_id,
               res.type            = row.type,
               res.subscription_id = row.subscription_id,
               res.resource_group  = row.resource_group,
-              res.solution        = row.solution,
-              res.component       = row.component,
+              res.hierarchy       = row.hierarchy,
               res.environment     = row.environment,
               res.provider        = 'azure',
               res.status          = 'live',
@@ -71,8 +70,7 @@ FOREACH (_ IN CASE WHEN coalesce(res.type,'') IN ['synthetic','cost-only'] THEN 
       res.archived_at     = null,
       res.subscription_id = row.subscription_id,
       res.name            = row.name,
-      res.solution        = row.solution,
-      res.component       = row.component,
+      res.hierarchy       = row.hierarchy,
       res.environment     = row.environment,
       res.type            = row.type,
       res.last_seen_run   = $run,
@@ -199,8 +197,7 @@ func ownerParams(o model.ResourceNode) map[string]any {
 		"subscription_id":   o.SubscriptionID,
 		"resource_group":    o.ResourceGroup,
 		"resource_group_id": rgID,
-		"solution":          o.Solution,
-		"component":         o.Component,
+		"hierarchy":         nonNil(o.Hierarchy), // a list even with 0 levels
 		"environment":       o.Environment,
 	}
 }
@@ -229,21 +226,22 @@ func (s *Store) deleteCostLines(ctx context.Context, billingPeriod string) error
 	return nil
 }
 
-// sumCostQuery returns the per-component amount breakdown of the ACTUAL billed lines
-// for a billing period. Only metric='actual' lines are counted: this is the
-// billed figure the ingestion-conservation check compares with the fetched API total,
-// and the actual-view reference the amortized view is checked against. Without the metric filter
-// the sum would double-count once the amortization pass has written its
-// metric='amortized' re-expression of the reservation purchase amount into the same
-// period. A resource with no component property coalesces to 'unassigned'.
+// sumCostQuery returns the amount breakdown of the ACTUAL billed lines for a billing
+// period, keyed by the owner's deepest hierarchy value. Only metric='actual' lines are
+// counted: this is the billed figure the ingestion-conservation check compares with the
+// fetched API total, and the actual-view reference the amortized view is checked
+// against. Without the metric filter the sum would double-count once the amortization
+// pass has written its metric='amortized' re-expression of the reservation purchase
+// amount into the same period. An owner with no (or an empty) hierarchy coalesces to
+// 'unknown'; nothing filters on the hierarchy, so no line is dropped from the total.
 const sumCostQuery = `
 MATCH (r:AzureResource)-[:INCURS]->(c:CostLine {billing_period: $bp, metric: 'actual'})
-RETURN coalesce(r.component, 'unassigned') AS component, sum(c.amount) AS amount
+RETURN coalesce(r.hierarchy[-1], 'unknown') AS key, sum(c.amount) AS amount
 `
 
-// SumCost returns the total amount and the per-component breakdown for a billing
+// SumCost returns the total amount and the per-deepest-level breakdown for a billing
 // period — the reconciliation input.
-func (s *Store) SumCost(ctx context.Context, billingPeriod string) (total float64, byComponent map[string]float64, err error) {
+func (s *Store) SumCost(ctx context.Context, billingPeriod string) (total float64, byKey map[string]float64, err error) {
 	if err := ctx.Err(); err != nil {
 		return 0, nil, fmt.Errorf("context cancelled: %w", err)
 	}
@@ -261,27 +259,27 @@ func (s *Store) SumCost(ctx context.Context, billingPeriod string) (total float6
 		if err != nil {
 			return nil, fmt.Errorf("running sum: %w", err)
 		}
-		byComponent := make(map[string]float64)
+		byKey := make(map[string]float64)
 		for rows.Next(qctx) {
 			rec := rows.Record()
-			component, _ := rec.Get("component")
+			key, _ := rec.Get("key")
 			amount, _ := rec.Get("amount")
-			byComponent[asString(component)] = asFloat(amount)
+			byKey[asString(key)] = asFloat(amount)
 		}
 		if err := rows.Err(); err != nil {
 			return nil, fmt.Errorf("iterating sum rows: %w", err)
 		}
-		return byComponent, nil
+		return byKey, nil
 	})
 	if err != nil {
 		return 0, nil, fmt.Errorf("sum cost: %w", err)
 	}
 
-	byComponent, _ = result.(map[string]float64)
-	for _, amount := range byComponent {
+	byKey, _ = result.(map[string]float64)
+	for _, amount := range byKey {
 		total += amount
 	}
-	return total, byComponent, nil
+	return total, byKey, nil
 }
 
 // liveResourceIDsQuery returns every :AzureResource id (real, synthetic, and
@@ -405,7 +403,7 @@ func (s *Store) deleteAmortizedLines(ctx context.Context, billingPeriod string) 
 const reservationLumpExclusion = "NOT (c.metric = 'actual' AND c.charge_type IN ['Purchase', 'Refund'] AND c.category = 'reservation')"
 
 // sumAmortizedViewQuery computes the amortized FinOps view total for a period,
-// broken down by cost category and by owning-resource component. Only actual
+// broken down by cost category and by the owner's deepest hierarchy value. Only actual
 // *reservation* Purchase and Refund lines are EXCLUDED: that net reservation amount is
 // re-expressed by the amortized lines (consumer used + waste + unmatched), so
 // counting both would double the reservation spend. Non-reservation actual
@@ -420,15 +418,15 @@ var sumAmortizedViewQuery = fmt.Sprintf(`
 MATCH (r:AzureResource)-[:INCURS]->(c:CostLine {billing_period: $bp})
 WHERE %s
 RETURN coalesce(c.category, 'other') AS category,
-       coalesce(r.component, 'unassigned') AS component,
+       coalesce(r.hierarchy[-1], 'unknown') AS key,
        c.amount AS amount
 `, reservationLumpExclusion)
 
 // SumAmortizedView returns the amortized-view total amount for a period and its
-// per-category and per-component breakdowns. The total is the reconciliation gate
+// per-category and per-deepest-level breakdowns. The total is the reconciliation gate
 // for the amortization pass: it must equal the actual-view total (the reservation
 // purchase amount is replaced, not double-counted).
-func (s *Store) SumAmortizedView(ctx context.Context, billingPeriod string) (total float64, byCategory, byComponent map[string]float64, err error) {
+func (s *Store) SumAmortizedView(ctx context.Context, billingPeriod string) (total float64, byCategory, byKey map[string]float64, err error) {
 	if cerr := ctx.Err(); cerr != nil {
 		return 0, nil, nil, fmt.Errorf("context cancelled: %w", cerr)
 	}
@@ -442,7 +440,7 @@ func (s *Store) SumAmortizedView(ctx context.Context, billingPeriod string) (tot
 	defer closeSession(qctx, session, "sum amortized view")
 
 	byCategory = make(map[string]float64)
-	byComponent = make(map[string]float64)
+	byKey = make(map[string]float64)
 
 	_, err = session.ExecuteRead(qctx, func(tx neo4jdriver.ManagedTransaction) (any, error) {
 		rows, rerr := tx.Run(qctx, sumAmortizedViewQuery, map[string]any{"bp": billingPeriod})
@@ -453,7 +451,7 @@ func (s *Store) SumAmortizedView(ctx context.Context, billingPeriod string) (tot
 			rec := rows.Record()
 			amount := asFloat(mustGet(rec, "amount"))
 			byCategory[asString(mustGet(rec, "category"))] += amount
-			byComponent[asString(mustGet(rec, "component"))] += amount
+			byKey[asString(mustGet(rec, "key"))] += amount
 			total += amount
 		}
 		if rerr := rows.Err(); rerr != nil {
@@ -464,7 +462,7 @@ func (s *Store) SumAmortizedView(ctx context.Context, billingPeriod string) (tot
 	if err != nil {
 		return 0, nil, nil, fmt.Errorf("sum amortized view: %w", err)
 	}
-	return total, byCategory, byComponent, nil
+	return total, byCategory, byKey, nil
 }
 
 // sumActualCostBySubQuery returns the per-subscription actual-cost amount for a

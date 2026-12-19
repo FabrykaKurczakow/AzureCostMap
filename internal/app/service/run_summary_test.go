@@ -22,7 +22,7 @@ func TestSync_RecordsRunSummary(t *testing.T) {
 	st := &fakeStore{
 		census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 		sumTotal:          100,
-		sumByComponent:    map[string]float64{"contoso-db": 100},
+		sumByKey:          map[string]float64{"contoso-db": 100},
 		amortViewTotal:    100,
 		amortViewCategory: map[string]float64{"storage": 100},
 		amortViewComp:     map[string]float64{"contoso-db": 100},
@@ -62,7 +62,7 @@ func TestSync_RecordsRunSummary(t *testing.T) {
 func summaryFixture(st *fakeStore) *SyncService {
 	const orphanID = "/subscriptions/s1/resourceGroups/rg1/providers/microsoft.compute/disks/orphan"
 	st.census = model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1}
-	st.sumTotal, st.sumByComponent = 100, map[string]float64{"contoso-db": 100}
+	st.sumTotal, st.sumByKey = 100, map[string]float64{"contoso-db": 100}
 	st.amortViewTotal, st.amortViewCategory, st.amortViewComp = 100, map[string]float64{"storage": 100}, map[string]float64{"contoso-db": 100}
 	st.orphanCandidates = []model.OrphanDiskCandidate{{
 		ResourceID: orphanID, Name: "orphan-data", DiskState: "Unattached",

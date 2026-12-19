@@ -74,7 +74,7 @@ func TestRouteCostRows_PricingNoCollapseConservation(t *testing.T) {
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Virtual Machines", PricingModel: "OnDemand", Amount: 100},
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Virtual Machines", PricingModel: "Reservation", Amount: 0.01},
 	}
-	routing := RouteCostRows(rows, "2026-05")
+	routing := RouteCostRows(rows, "2026-05", 2)
 
 	if len(routing.Lines) != 2 {
 		t.Fatalf("got %d lines, want 2 (rows differing only in PricingModel must NOT merge)", len(routing.Lines))
@@ -106,7 +106,7 @@ func TestRouteCostRows_PricingNoCollapseConservation(t *testing.T) {
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Virtual Machines", PricingModel: "OnDemand", Amount: 40},
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Virtual Machines", PricingModel: "OnDemand", Amount: 60},
 	}
-	sameRouting := RouteCostRows(same, "2026-05")
+	sameRouting := RouteCostRows(same, "2026-05", 2)
 	if len(sameRouting.Lines) != 1 {
 		t.Fatalf("got %d lines, want 1 (same-PricingModel rows must aggregate)", len(sameRouting.Lines))
 	}
@@ -282,7 +282,7 @@ func TestRouteCostRows_DBComputeStorageSplitConservation(t *testing.T) {
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Azure Database for PostgreSQL", MeterSubCategory: "Azure Database for PostgreSQL Flexible Server General Purpose Dsv3 Series Compute", PricingModel: "OnDemand", Amount: computeAmount},
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Azure Database for PostgreSQL", MeterSubCategory: "Az DB for PostgreSQL Flexible Server Storage", PricingModel: "OnDemand", Amount: storageAmount},
 	}
-	routing := RouteCostRows(rows, "2026-05")
+	routing := RouteCostRows(rows, "2026-05", 2)
 
 	if len(routing.Lines) != 2 {
 		t.Fatalf("got %d lines, want 2 (compute leaf + storage leaf)", len(routing.Lines))
@@ -341,7 +341,7 @@ func TestRouteCostRows_DBPerResourceConservation(t *testing.T) {
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Azure Database for MySQL", MeterSubCategory: "Azure Database for MySQL Flexible Server Storage", PricingModel: "OnDemand", Amount: storageAmount},
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Azure Database for MySQL", MeterSubCategory: "Azure Database for MySQL Flexible Server Backup Storage", PricingModel: "OnDemand", Amount: backupAmount},
 	}
-	routing := RouteCostRows(rows, "2026-05")
+	routing := RouteCostRows(rows, "2026-05", 2)
 
 	byCategory := map[string]float64{}
 	keys := map[string]struct{}{}
@@ -405,7 +405,7 @@ func TestRouteCostRows_StorageOperationsSplitConservation(t *testing.T) {
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Storage", MeterSubCategory: "General Block Blob", Meter: "LRS Write Operations", PricingModel: "OnDemand", Amount: writeAmount},
 		{ResourceID: resID, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Bandwidth", Meter: "Geo-Replication Data transfer", PricingModel: "OnDemand", Amount: bandwidth},
 	}
-	routing := RouteCostRows(rows, "2026-05")
+	routing := RouteCostRows(rows, "2026-05", 2)
 
 	byCategory := map[string]float64{}
 	keys := map[string]struct{}{}
@@ -512,7 +512,7 @@ func TestRouteCostRows(t *testing.T) {
 		{ResourceID: "", SubscriptionID: "", ChargeType: "Usage", Amount: 3, Currency: "PLN"},
 	}
 
-	routing := RouteCostRows(rows, "2026-05")
+	routing := RouteCostRows(rows, "2026-05", 2)
 	// 6 source rows aggregate to 5 distinct owner/category keys (the two s1
 	// purchases merge): real(100) + s1-purchases(80) + s1-unattributed(7) +
 	// s2-purchase(25) + m365-blank-blank(3) = 5 lines.
@@ -589,30 +589,33 @@ func TestRouteCostRows(t *testing.T) {
 	}
 
 	// Synthetics: two per-sub reservations + one unattributed + one m365.
-	gotComponents := map[string]int{}
+	gotBuckets := map[string]int{}
 	for _, syn := range routing.Synthetics {
-		gotComponents[syn.Component]++
+		if len(syn.Hierarchy) != 2 {
+			t.Fatalf("synthetic %q hierarchy = %v, want 2 levels", syn.ResourceID, syn.Hierarchy)
+		}
+		gotBuckets[syn.Hierarchy[1]]++
 		if syn.Type != "synthetic" {
 			t.Errorf("synthetic %q has type %q, want synthetic", syn.ResourceID, syn.Type)
 		}
-		// Every cost-conservation synthetic groups under the 'shared' solution — never
+		// Every cost-conservation synthetic groups under 'shared' at level 1 — never
 		// the real-resource 'unknown' bucket.
-		if syn.Solution != SolutionShared {
-			t.Errorf("synthetic %q has solution %q, want %q", syn.ResourceID, syn.Solution, SolutionShared)
+		if syn.Hierarchy[0] != GroupShared {
+			t.Errorf("synthetic %q has level-1 value %q, want %q", syn.ResourceID, syn.Hierarchy[0], GroupShared)
 		}
 	}
-	if gotComponents[ComponentReservations] != 2 {
-		t.Errorf("got %d reservations synthetics, want 2", gotComponents[ComponentReservations])
+	if gotBuckets[BucketReservations] != 2 {
+		t.Errorf("got %d reservations synthetics, want 2", gotBuckets[BucketReservations])
 	}
-	if gotComponents[ComponentUnattributed] != 1 {
-		t.Errorf("got %d unattributed synthetics, want 1", gotComponents[ComponentUnattributed])
+	if gotBuckets[BucketUnattributed] != 1 {
+		t.Errorf("got %d unattributed synthetics, want 1", gotBuckets[BucketUnattributed])
 	}
-	if gotComponents[ComponentM365] != 1 {
-		t.Errorf("got %d m365 synthetics, want 1", gotComponents[ComponentM365])
+	if gotBuckets[BucketM365] != 1 {
+		t.Errorf("got %d m365 synthetics, want 1", gotBuckets[BucketM365])
 	}
 
 	// The unattributed synthetic carries the real subscription so the store links
-	// it under its subscription (not the tenant): SubscriptionID s1, component
+	// it under its subscription (not the tenant): SubscriptionID s1, bucket
 	// 'unattributed', type 'synthetic'.
 	var foundUnattributed bool
 	for _, syn := range routing.Synthetics {
@@ -623,8 +626,8 @@ func TestRouteCostRows(t *testing.T) {
 		if syn.SubscriptionID != "s1" {
 			t.Errorf("unattributed synthetic subscription = %q, want s1", syn.SubscriptionID)
 		}
-		if syn.Component != ComponentUnattributed {
-			t.Errorf("unattributed synthetic component = %q, want %q", syn.Component, ComponentUnattributed)
+		if got := syn.Hierarchy[len(syn.Hierarchy)-1]; got != BucketUnattributed {
+			t.Errorf("unattributed synthetic bucket = %q, want %q", got, BucketUnattributed)
 		}
 		if syn.Type != "synthetic" {
 			t.Errorf("unattributed synthetic type = %q, want synthetic", syn.Type)
@@ -661,14 +664,14 @@ func TestSortedBreakdown(t *testing.T) {
 	t.Parallel()
 
 	r := CostReconciliation{
-		Total:       100,
-		ByComponent: map[string]float64{"a": 10, "b": 70, "c": 20},
+		Total: 100,
+		ByKey: map[string]float64{"a": 10, "b": 70, "c": 20},
 	}
 	got := r.SortedBreakdown()
 	if len(got) != 3 {
 		t.Fatalf("got %d, want 3", len(got))
 	}
-	if got[0].Component != "b" || got[1].Component != "c" || got[2].Component != "a" {
+	if got[0].Key != "b" || got[1].Key != "c" || got[2].Key != "a" {
 		t.Fatalf("not sorted desc by amount: %+v", got)
 	}
 	if got[0].Percent != 70 {

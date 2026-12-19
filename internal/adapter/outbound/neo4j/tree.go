@@ -37,10 +37,11 @@ import (
 // the tree's meter level. It is an aggregate, so it adds no grouping key and
 // leaves amount and every consumer's totals unchanged.
 // Adding category to the RETURN groups one row per (resource, category): Cypher
-// implicitly groups by every non-aggregated RETURN term. Solution, component, and
-// environment are ALL read from stored per-resource properties (r.solution /
-// r.component / r.environment, each coalescing to its unknown/unassigned default),
-// so the query is a pure aggregation — nothing is derived in the service anymore.
+// implicitly groups by every non-aggregated RETURN term. The hierarchy and environment
+// are read from stored per-resource properties (r.hierarchy coalescing to an empty
+// list, r.environment to 'unknown'), so the query is a pure aggregation. Nothing
+// filters on the hierarchy: a row with a missing or stale one still comes back, and
+// the tree service rejects it against the recorded keys instead of dropping money.
 // status feeds model.ClassifyUntracked; it is a per-resource property, so
 // it adds no grouping split.
 var costRollupQuery = fmt.Sprintf(`
@@ -49,8 +50,7 @@ WHERE %s
 OPTIONAL MATCH (s:Subscription)-[:CONTAINS*1..2]->(r)
 RETURN coalesce(s.name, '')               AS subscription_name,
        coalesce(r.subscription_id, '')    AS subscription_id,
-       coalesce(r.component, 'unassigned') AS component,
-       coalesce(r.solution, 'unknown')    AS solution,
+       coalesce(r.hierarchy, [])          AS hierarchy,
        coalesce(r.environment, 'unknown') AS environment,
        r.resource_id                      AS resource_id,
        coalesce(r.name, r.resource_id)    AS resource_name,
@@ -68,9 +68,8 @@ RETURN coalesce(s.name, '')               AS subscription_name,
 
 // CostRollupRows returns the amortized-view aggregated amount for a billing period, one
 // row per (resource, cost category) — for any resource (live or archived) that
-// incurred cost. The rows are raw — solution, component, and environment are all read
-// from their stored per-resource properties (each coalescing to its unknown/
-// unassigned default); nothing is derived in the service.
+// incurred cost. The rows are raw: hierarchy and environment are read from their stored
+// per-resource properties (an empty hierarchy and 'unknown' when absent).
 func (s *Store) CostRollupRows(ctx context.Context, billingPeriod string) ([]model.CostRollupRow, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("context cancelled: %w", err)
@@ -94,8 +93,6 @@ func (s *Store) CostRollupRows(ctx context.Context, billingPeriod string) ([]mod
 			rec := records.Record()
 			subName, _ := rec.Get("subscription_name")
 			subID, _ := rec.Get("subscription_id")
-			component, _ := rec.Get("component")
-			solution, _ := rec.Get("solution")
 			environment, _ := rec.Get("environment")
 			resourceID, _ := rec.Get("resource_id")
 			resourceName, _ := rec.Get("resource_name")
@@ -114,8 +111,7 @@ func (s *Store) CostRollupRows(ctx context.Context, billingPeriod string) ([]mod
 				Lines:            lines,
 				SubscriptionName: asString(subName),
 				SubscriptionID:   asString(subID),
-				Component:        asString(component),
-				Solution:         asString(solution),
+				Hierarchy:        asStringSlice(mustGet(rec, "hierarchy")),
 				Environment:      asString(environment),
 				ResourceID:       asString(resourceID),
 				ResourceName:     asString(resourceName),

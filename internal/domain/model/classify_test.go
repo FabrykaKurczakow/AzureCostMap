@@ -1,22 +1,26 @@
 package model
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
-// testClassifyMap is a ComponentMap covering the three tag keys plus one
-// component_by_type override.
-func testClassifyMap() ComponentMap {
-	return ComponentMap{
-		SolutionTagKey:  "solution",
-		ComponentTagKey: "component",
-		EnvTagKey:       "environment",
-		ComponentByType: map[string]string{"microsoft.compute/disks": "storage"},
+// testClassification is the default hierarchy (solution with managed-RG inheritance,
+// component with one by_type entry) under environment.
+func testClassification() Classification {
+	return Classification{
+		EnvTagKey: "environment",
+		Levels: []HierarchyLevel{
+			{Tag: "solution", InheritFromManagedRG: true},
+			{Tag: "component", ByType: map[string]string{"microsoft.compute/disks": "storage"}},
+		},
 	}
 }
 
 func TestClassifyEnvironment(t *testing.T) {
 	t.Parallel()
 
-	cm := testClassifyMap()
+	c := testClassification()
 	tests := []struct {
 		name     string
 		tagValue string
@@ -25,118 +29,193 @@ func TestClassifyEnvironment(t *testing.T) {
 		// Any non-empty value passes through verbatim — no closed-set validation.
 		{"verbatim prod", "prod", "prod"},
 		{"verbatim messy production", "production", "production"},
-		{"verbatim arbitrary", "whatever", "whatever"},
 		{"empty tag fails loud to unknown", "", EnvironmentUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := cm.ClassifyEnvironment(tt.tagValue); got != tt.want {
+			if got := c.ClassifyEnvironment(tt.tagValue); got != tt.want {
 				t.Errorf("ClassifyEnvironment(%q) = %q, want %q", tt.tagValue, got, tt.want)
 			}
 		})
 	}
 }
 
-func TestClassifySolution(t *testing.T) {
+// TestClassifyNode_Levels covers each level's resolution without a managed-RG parent:
+// own tag verbatim, else by_type on the lowercased ARM type, else unknown. An empty tag
+// value counts as no tag.
+func TestClassifyNode_Levels(t *testing.T) {
 	t.Parallel()
 
-	cm := testClassifyMap()
-	tests := []struct {
-		name     string
-		tagValue string
-		want     string
-	}{
-		{"verbatim media", "media", "media"},
-		{"verbatim arbitrary", "some-solution", "some-solution"},
-		{"empty tag fails loud to unknown", "", SolutionUnknown},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := cm.ClassifySolution(tt.tagValue); got != tt.want {
-				t.Errorf("ClassifySolution(%q) = %q, want %q", tt.tagValue, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestClassifyComponent(t *testing.T) {
-	t.Parallel()
-
-	cm := testClassifyMap()
+	c := testClassification()
 	tests := []struct {
 		name    string
-		tagVal  string
+		tags    map[string]any
 		armType string
-		want    string
+		want    []string
+		wantEnv string
 	}{
-		// (1) component tag value wins verbatim over the type override.
-		{"tag wins over type override", "cdn", "microsoft.compute/disks", "cdn"},
-		{"tag verbatim arbitrary", "anything", "microsoft.unknown/x", "anything"},
-		// (2) no tag → component_by_type override on the ARM type (case-insensitive).
-		{"type override fires", "", "microsoft.compute/disks", "storage"},
-		{"type override case-insensitive", "", "Microsoft.Compute/Disks", "storage"},
-		// (3) no tag, type not in override → unassigned.
-		{"catch-all unassigned", "", "microsoft.unknown/x", ComponentUnassigned},
-		{"empty everything unassigned", "", "", ComponentUnassigned},
+		{"all tags verbatim, tag beats by_type", map[string]any{"solution": "media", "component": "cdn", "environment": "prod"},
+			"microsoft.compute/disks", []string{"media", "cdn"}, "prod"},
+		{"by_type fires", nil, "microsoft.compute/disks", []string{GroupUnknown, "storage"}, EnvironmentUnknown},
+		{"by_type is case-insensitive on the type", nil, "Microsoft.Compute/Disks", []string{GroupUnknown, "storage"}, EnvironmentUnknown},
+		{"no tag, no by_type match: unknown", nil, "microsoft.unknown/x", []string{GroupUnknown, GroupUnknown}, EnvironmentUnknown},
+		{"empty tag values fall through", map[string]any{"solution": "", "component": ""}, "microsoft.compute/disks",
+			[]string{GroupUnknown, "storage"}, EnvironmentUnknown},
+		{"non-string tag value is no tag", map[string]any{"solution": 7}, "x/y", []string{GroupUnknown, GroupUnknown}, EnvironmentUnknown},
+		{"tag keys match ignoring case", map[string]any{"Solution": "shop", "COMPONENT": "web", "Environment": "prod"}, "x/y",
+			[]string{"shop", "web"}, "prod"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := cm.Classify(tt.tagVal, tt.armType); got != tt.want {
-				t.Errorf("Classify(%q, %q) = %q, want %q", tt.tagVal, tt.armType, got, tt.want)
+			row := ResourceNode{ResourceID: "/sub/a", SubscriptionID: "sub", ResourceGroup: "rg"}
+			c.ClassifyNode(&row, tt.tags, tt.armType, nil)
+			if !slices.Equal(row.Hierarchy, tt.want) || row.Environment != tt.wantEnv {
+				t.Errorf("got hierarchy=%v env=%q, want %v / %q", row.Hierarchy, row.Environment, tt.want, tt.wantEnv)
 			}
 		})
 	}
 }
 
-// TestClassifyResources exercises the end-to-end per-resource assignment of all three
-// independent dimensions from their own tags, including the component type-override
-// fallback keyed on the ResourceNode's ARM Type.
+// TestTagStringFold: the configured key matches ignoring case; with several matching
+// keys the exact-case one wins, else the lexically smallest, whatever the map order.
+func TestTagStringFold(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		tags   map[string]any
+		key    string
+		want   string
+		wantOK bool
+	}{
+		{"exact", map[string]any{"team": "a"}, "team", "a", true},
+		{"other case", map[string]any{"Team": "a"}, "team", "a", true},
+		{"configured key in other case", map[string]any{"team": "a"}, "TEAM", "a", true},
+		{"exact case wins", map[string]any{"TEAM": "x", "team": "a", "Team": "y"}, "team", "a", true},
+		{"no exact: lexically smallest", map[string]any{"tEAM": "z", "TEAM": "x", "Team": "y"}, "team", "x", true},
+		{"missing", map[string]any{"teams": "a"}, "team", "", false},
+		{"nil tags", nil, "team", "", false},
+		{"non-string value", map[string]any{"Team": 3}, "team", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// Repeat so a map-order dependence would show.
+			for range 20 {
+				if got, ok := tagStringFold(tt.tags, tt.key); got != tt.want || ok != tt.wantOK {
+					t.Fatalf("tagStringFold(%v, %q) = %q, %v; want %q, %v", tt.tags, tt.key, got, ok, tt.want, tt.wantOK)
+				}
+			}
+		})
+	}
+}
+
+// TestClassifyNode_ZeroLevels: with no hierarchy levels a node gets a nil hierarchy and
+// still resolves its environment.
+func TestClassifyNode_ZeroLevels(t *testing.T) {
+	t.Parallel()
+
+	c := Classification{EnvTagKey: "environment"}
+	row := ResourceNode{ResourceID: "/sub/a"}
+	c.ClassifyNode(&row, map[string]any{"environment": "prod", "solution": "media"}, "x/y", nil)
+	if row.Hierarchy != nil || row.Environment != "prod" {
+		t.Errorf("got hierarchy=%v env=%q, want nil / prod", row.Hierarchy, row.Environment)
+	}
+}
+
+// TestClassifyResources exercises the end-to-end per-resource assignment from each
+// node's own tags, keyed by the lowercased ARM id, with the node's ARM type as the
+// by_type key.
 func TestClassifyResources(t *testing.T) {
 	t.Parallel()
 
-	cm := testClassifyMap()
 	rows := []ResourceNode{
-		// a: all three tags present → all verbatim.
 		{ResourceID: "/sub/a", Type: "microsoft.compute/virtualmachines"},
-		// b: no component tag but a type in the override → component from type; no
-		// solution/env tags → both unknown.
 		{ResourceID: "/sub/b", Type: "microsoft.compute/disks"},
-		// c: no tags, type not in override → component unassigned, solution/env unknown.
 		{ResourceID: "/sub/c", Type: "microsoft.unknown/x"},
 	}
 	resources := []Resource{
-		{IDRaw: "/sub/a", Tags: map[string]any{
-			"solution": "media", "component": "cdn", "environment": "prod",
-		}},
+		{IDRaw: "/SUB/A", Tags: map[string]any{"solution": "media", "component": "cdn", "environment": "prod"}},
 		{IDRaw: "/sub/b"},
 		{IDRaw: "/sub/c"},
 	}
 
-	ClassifyResources(rows, resources, cm, nil)
+	ClassifyResources(rows, resources, testClassification(), nil)
 
-	// a: verbatim across all three.
-	if rows[0].Solution != "media" || rows[0].Component != "cdn" || rows[0].Environment != "prod" {
-		t.Errorf("a: got solution=%q component=%q env=%q, want media/cdn/prod",
-			rows[0].Solution, rows[0].Component, rows[0].Environment)
+	want := []struct {
+		hierarchy []string
+		env       string
+	}{
+		{[]string{"media", "cdn"}, "prod"},
+		{[]string{GroupUnknown, "storage"}, EnvironmentUnknown},
+		{[]string{GroupUnknown, GroupUnknown}, EnvironmentUnknown},
 	}
-	// b: component via type override; solution/env unknown.
-	if rows[1].Component != "storage" {
-		t.Errorf("b: Component = %q, want storage (type override)", rows[1].Component)
+	for i, w := range want {
+		if !slices.Equal(rows[i].Hierarchy, w.hierarchy) || rows[i].Environment != w.env {
+			t.Errorf("%s: got hierarchy=%v env=%q, want %v / %q", rows[i].ResourceID, rows[i].Hierarchy, rows[i].Environment, w.hierarchy, w.env)
+		}
 	}
-	if rows[1].Solution != SolutionUnknown {
-		t.Errorf("b: Solution = %q, want unknown", rows[1].Solution)
+}
+
+// TestSyntheticHierarchy pins the synthetic-owner rule at depths 0, 1, 2 and 4.
+func TestSyntheticHierarchy(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		depth int
+		want  []string
+	}{
+		{0, nil},
+		{1, []string{BucketReservations}},
+		{2, []string{GroupShared, BucketReservations}},
+		{4, []string{GroupShared, GroupShared, GroupShared, BucketReservations}},
 	}
-	if rows[1].Environment != EnvironmentUnknown {
-		t.Errorf("b: Environment = %q, want unknown", rows[1].Environment)
+	for _, tt := range tests {
+		got := SyntheticHierarchy(tt.depth, BucketReservations)
+		if !slices.Equal(got, tt.want) || (tt.want == nil) != (got == nil) {
+			t.Errorf("SyntheticHierarchy(%d) = %#v, want %#v", tt.depth, got, tt.want)
+		}
 	}
-	// c: component unassigned; solution/env unknown.
-	if rows[2].Component != ComponentUnassigned {
-		t.Errorf("c: Component = %q, want unassigned", rows[2].Component)
+}
+
+// TestSynthetics_FollowDepth: every synthetic constructor sizes its hierarchy from the
+// depth it is given.
+func TestSynthetics_FollowDepth(t *testing.T) {
+	t.Parallel()
+
+	rows := []CostRow{
+		{ResourceID: "/providers/microsoft.capacity/reservationorders/o1", SubscriptionID: "s1", ChargeType: "Purchase", Amount: 1, Currency: "EUR"},
+		{ResourceID: "", SubscriptionID: "s1", ChargeType: "Usage", Amount: 2, Currency: "EUR"},
+		{ResourceID: "", SubscriptionID: "", ChargeType: "Usage", Amount: 3, Currency: "EUR"},
 	}
-	if rows[2].Solution != SolutionUnknown {
-		t.Errorf("c: Solution = %q, want unknown", rows[2].Solution)
+	for _, depth := range []int{0, 1, 4} {
+		for _, syn := range RouteCostRows(rows, "2026-05", depth).Synthetics {
+			if len(syn.Hierarchy) != depth {
+				t.Errorf("depth %d: %s hierarchy = %v", depth, syn.ResourceID, syn.Hierarchy)
+			}
+		}
+		orders := []ReservationOrder{{OrderID: "o1", SubscriptionID: "s1", Purchase: 10, AvgUtilizationPercentage: 50,
+			Weights: map[string]float64{"/sub/gone": 1}}}
+		res := Amortize(orders, "2026-05", map[string]struct{}{}, "EUR", depth)
+		for _, o := range append(res.WasteOwners, res.UnmatchedOwners...) {
+			if len(o.Hierarchy) != depth {
+				t.Errorf("depth %d: %s hierarchy = %v", depth, o.ResourceID, o.Hierarchy)
+			}
+		}
+		if len(res.WasteOwners) != 1 || len(res.UnmatchedOwners) != 1 {
+			t.Fatalf("depth %d: want one waste and one unmatched owner, got %d / %d", depth, len(res.WasteOwners), len(res.UnmatchedOwners))
+		}
 	}
-	if rows[2].Environment != EnvironmentUnknown {
-		t.Errorf("c: Environment = %q, want unknown", rows[2].Environment)
+}
+
+// TestClassification_Keys returns the level tags in order, non-nil when empty.
+func TestClassification_Keys(t *testing.T) {
+	t.Parallel()
+
+	if got := testClassification().Keys(); !slices.Equal(got, []string{"solution", "component"}) {
+		t.Errorf("Keys = %v", got)
+	}
+	if got := (Classification{}).Keys(); got == nil || len(got) != 0 {
+		t.Errorf("Keys of no levels = %#v, want empty non-nil", got)
 	}
 }

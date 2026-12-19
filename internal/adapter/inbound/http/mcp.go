@@ -11,31 +11,34 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/FabrykaKurczakow/AzureCostMap/internal/app/service"
 	"github.com/FabrykaKurczakow/AzureCostMap/internal/domain/model"
 )
 
-// treeTiers are the cost tree's tiers, root to leaf. A cost_tree depth names one.
-var treeTiers = []string{
-	model.LevelTenant, model.LevelEnvironment, model.LevelSolution, model.LevelComponent,
-	model.LevelResource, model.LevelCategory, model.LevelMeter,
+// defaultTreeDepth is where cost_tree stops when no depth is given: the deepest
+// hierarchy level, or environment with no levels. The full tree of a large estate can
+// exceed a megabyte, too large for a model's context; down to the deepest level it is a
+// few KB. Resources (and their categories and meters) are the bulk.
+func defaultTreeDepth(keys []string) string {
+	if len(keys) == 0 {
+		return model.LevelEnvironment
+	}
+	return keys[len(keys)-1]
 }
 
-// defaultTreeDepth is where cost_tree stops when no depth is given. The full tree of
-// a large estate can exceed a megabyte, too large for a model's context; down to
-// component it is a few KB. Resources (and their categories and meters) are the bulk.
-const defaultTreeDepth = model.LevelComponent
-
-// monthInput is the input of cost_components.
-type monthInput struct {
+// groupsInput is the input of cost_groups.
+type groupsInput struct {
 	Month string `json:"month,omitempty" jsonschema:"billing month as YYYY-MM; default: the newest complete month"`
+	Level string `json:"level,omitempty" jsonschema:"name of a configured hierarchy level to total by; default: the deepest level"`
 }
 
 // costTreeInput is the input of cost_tree.
 type costTreeInput struct {
 	Month       string `json:"month,omitempty" jsonschema:"billing month as YYYY-MM; default: the newest complete month"`
-	Depth       string `json:"depth,omitempty" jsonschema:"deepest tier to include: tenant, environment, solution, component (default), resource, category or meter; resource or deeper over the whole estate is hundreds of KB, so pair it with environment or solution"`
+	Depth       string `json:"depth,omitempty" jsonschema:"deepest tier to include: tenant, environment, a configured hierarchy level, resource, category or meter; default: the deepest hierarchy level (environment when none are configured); resource or deeper over the whole estate is hundreds of KB, so pair it with a branch filter"`
 	Environment string `json:"environment,omitempty" jsonschema:"show only the environment with this exact name"`
-	Solution    string `json:"solution,omitempty" jsonschema:"show only solutions with this exact name"`
+	Level       string `json:"level,omitempty" jsonschema:"a configured hierarchy level to filter on; set together with name"`
+	Name        string `json:"name,omitempty" jsonschema:"show only nodes with this exact name at the given level; set together with level"`
 }
 
 // findingsInput is the input of findings.
@@ -72,16 +75,17 @@ func (h *Handler) mcpHandler() http.Handler {
 		Annotations: readOnly,
 	}, h.toolCostTrend)
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "cost_components",
-		Description: "Cost per component in the estate's billing currency (billing_currency) for one month, largest first, with share of total. Same JSON as GET /api/components.",
+		Name: "cost_groups",
+		Description: "Cost per group of one configured hierarchy level (default: the deepest level) in the estate's billing currency " +
+			"(billing_currency) for one month, largest first, with share of total. Same JSON as GET /api/groups.",
 		Annotations: readOnly,
-	}, h.toolCostComponents)
+	}, h.toolCostGroups)
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "cost_tree",
 		Description: "The cost tree for one month in the estate's billing currency (billing_currency on the root): " +
-			"tenant > environment > solution > component > resource > category > meter. " +
-			"Same node JSON as GET /api/tree, cut below depth (default component; the full tree is too large). " +
-			"A node at the depth tier has its children omitted. environment / solution keep only that branch. " +
+			"tenant > environment > the configured hierarchy levels > resource > category > meter; each node's level names its tier. " +
+			"Same node JSON as GET /api/tree, cut below depth (default: the deepest hierarchy level; the full tree is too large). " +
+			"A node at the depth tier has its children omitted. environment, or level with name, keep only that branch. " +
 			"amount and pct are always the node's full figures, never recomputed for the filtered view.",
 		Annotations: readOnly,
 	}, h.toolCostTree)
@@ -148,20 +152,20 @@ func (h *Handler) toolBudget(ctx context.Context, _ *mcp.CallToolRequest, _ stru
 	return h.toolJSON("budget_suggestion", budgetJSON{BillingCurrency: string(ccy), Budget: budget})
 }
 
-func (h *Handler) toolCostComponents(ctx context.Context, _ *mcp.CallToolRequest, in monthInput) (*mcp.CallToolResult, any, error) {
+func (h *Handler) toolCostGroups(ctx context.Context, _ *mcp.CallToolRequest, in groupsInput) (*mcp.CallToolResult, any, error) {
 	month, rerr := h.pickMonth(ctx, in.Month)
 	if rerr != nil {
-		return h.toolFail("cost_components", rerr)
+		return h.toolFail("cost_groups", rerr)
 	}
 	ccy, rerr := h.pickCurrency(ctx)
 	if rerr != nil {
-		return h.toolFail("cost_components", rerr)
+		return h.toolFail("cost_groups", rerr)
 	}
-	totals, err := h.tree.Components(ctx, month)
+	level, totals, err := h.hierarchy.Groups(ctx, month, in.Level)
 	if err != nil {
-		return h.toolFail("cost_components", &requestError{http.StatusInternalServerError, "computing components", err})
+		return h.toolFail("cost_groups", hierarchyError("computing groups", err))
 	}
-	return h.toolJSON("cost_components", toComponentsJSON(totals, ccy))
+	return h.toolJSON("cost_groups", toGroupsJSON(level, totals, ccy))
 }
 
 func (h *Handler) toolCostTree(ctx context.Context, _ *mcp.CallToolRequest, in costTreeInput) (*mcp.CallToolResult, any, error) {
@@ -173,15 +177,20 @@ func (h *Handler) toolCostTree(ctx context.Context, _ *mcp.CallToolRequest, in c
 	if rerr != nil {
 		return h.toolFail("cost_tree", rerr)
 	}
-	// Validate depth before the (expensive) tree query.
-	if _, err := treeCut(in.Depth, in.Environment, in.Solution); err != nil {
+	keys, err := h.hierarchy.HierarchyKeys(ctx)
+	if err != nil {
+		return h.toolFail("cost_tree", hierarchyError("reading hierarchy keys", err))
+	}
+	cut := treeFilter{depth: in.Depth, environment: in.Environment, level: in.Level, name: in.Name}
+	// Validate the filter before the (expensive) tree query.
+	if _, err := treeCut(keys, cut); err != nil {
 		return h.toolFail("cost_tree", &requestError{http.StatusBadRequest, err.Error(), err})
 	}
 	node, err := h.tree.Tree(ctx, month, ccy)
 	if err != nil {
-		return h.toolFail("cost_tree", &requestError{http.StatusInternalServerError, "computing tree", err})
+		return h.toolFail("cost_tree", hierarchyError("computing tree", err))
 	}
-	pruned, err := pruneTree(node, in.Depth, in.Environment, in.Solution)
+	pruned, err := pruneTree(node, keys, cut)
 	if err != nil {
 		return h.toolFail("cost_tree", &requestError{http.StatusBadRequest, err.Error(), err})
 	}
@@ -241,62 +250,81 @@ func (h *Handler) toolJSON(tool string, v any) (*mcp.CallToolResult, any, error)
 // client-safe message; the SDK turns a returned error into a tool error result.
 func (h *Handler) toolFail(tool string, rerr *requestError) (*mcp.CallToolResult, any, error) {
 	ev := h.logger.Warn()
-	if rerr.status >= http.StatusInternalServerError {
+	if logAtError(rerr.status) {
 		ev = h.logger.Error()
 	}
 	ev.Err(rerr.cause).Str("tool", tool).Msg(rerr.msg)
 	return nil, nil, errors.New(rerr.msg)
 }
 
-// treeCut validates cost_tree's depth and branch filters and returns the index of the
-// deepest tier to keep. A branch filter on a tier below depth is an error.
-func treeCut(depth, environment, solution string) (int, error) {
+// treeFilter is cost_tree's cut: the deepest tier to keep ("" = the default depth),
+// and the optional branch filters (environment; level with name).
+type treeFilter struct {
+	depth, environment, level, name string
+}
+
+// treeCut validates cost_tree's depth and branch filters against the tiers of the
+// recorded hierarchy keys and returns the index of the deepest tier to keep. level and
+// name go together, level must be a hierarchy key, and a branch filter on a tier below
+// depth is an error.
+func treeCut(keys []string, f treeFilter) (int, error) {
+	tiers := model.TreeTiers(keys)
+	depth := f.depth
 	if depth == "" {
-		depth = defaultTreeDepth
+		depth = defaultTreeDepth(keys)
 	}
-	maxTier := slices.Index(treeTiers, depth)
+	maxTier := slices.Index(tiers, depth)
 	if maxTier < 0 {
-		return 0, fmt.Errorf("unknown depth %q (want one of %s)", depth, strings.Join(treeTiers, ", "))
+		return 0, fmt.Errorf("unknown depth %q (want one of %s)", depth, strings.Join(tiers, ", "))
 	}
-	if environment != "" && maxTier < slices.Index(treeTiers, model.LevelEnvironment) {
+	if f.environment != "" && maxTier < slices.Index(tiers, model.LevelEnvironment) {
 		return 0, errors.New("an environment filter needs depth environment or deeper")
 	}
-	if solution != "" && maxTier < slices.Index(treeTiers, model.LevelSolution) {
-		return 0, errors.New("a solution filter needs depth solution or deeper")
+	if (f.level == "") != (f.name == "") {
+		return 0, errors.New("level and name go together: set both or neither")
+	}
+	if f.level != "" {
+		if !slices.Contains(keys, f.level) {
+			return 0, service.UnknownLevelError(f.level, keys)
+		}
+		if maxTier < slices.Index(tiers, f.level) {
+			return 0, fmt.Errorf("a %s filter needs depth %s or deeper", f.level, f.level)
+		}
 	}
 	return maxTier, nil
 }
 
-// pruneTree cuts the tree below the depth tier and, when environment or solution is
-// set, to that branch: other environments / solutions are left out, and an
-// environment with no matching solution is left out too. Amounts and pct are the tree's
-// own and never recomputed, so a node keeps its full total even when only one branch
-// below it is shown. An unknown depth or a branch name that matches nothing is an
-// error.
-func pruneTree(root model.TreeNode, depth, environment, solution string) (model.TreeNode, error) {
-	maxTier, err := treeCut(depth, environment, solution)
+// pruneTree cuts the tree below the depth tier and, when environment or level+name is
+// set, to that branch: other environments / names at that level are left out, and a
+// node above the filtered level with no matching descendant is left out too. Amounts
+// and pct are the tree's own and never recomputed, so a node keeps its full total even
+// when only one branch below it is shown. An unknown depth or a branch name that
+// matches nothing is an error.
+func pruneTree(root model.TreeNode, keys []string, f treeFilter) (model.TreeNode, error) {
+	maxTier, err := treeCut(keys, f)
 	if err != nil {
 		return model.TreeNode{}, err
 	}
-	if environment != "" && !hasTreeNode(root, model.LevelEnvironment, environment) {
-		return model.TreeNode{}, fmt.Errorf("no environment named %q", environment)
+	if f.environment != "" && !hasTreeNode(root, model.LevelEnvironment, f.environment) {
+		return model.TreeNode{}, fmt.Errorf("no environment named %q", f.environment)
 	}
+	tiers := model.TreeTiers(keys)
 	branch := map[string]string{}
 	deepestFilter := -1
-	if environment != "" {
-		branch[model.LevelEnvironment] = environment
-		deepestFilter = slices.Index(treeTiers, model.LevelEnvironment)
+	if f.environment != "" {
+		branch[model.LevelEnvironment] = f.environment
+		deepestFilter = slices.Index(tiers, model.LevelEnvironment)
 	}
-	if solution != "" {
-		branch[model.LevelSolution] = solution
-		deepestFilter = slices.Index(treeTiers, model.LevelSolution)
+	if f.level != "" {
+		branch[f.level] = f.name
+		deepestFilter = slices.Index(tiers, f.level)
 	}
-	out, ok := pruneNode(root, maxTier, deepestFilter, branch)
-	if !ok || (solution != "" && !hasTreeNode(out, model.LevelSolution, solution)) {
-		if environment != "" {
-			return model.TreeNode{}, fmt.Errorf("no solution named %q in environment %q", solution, environment)
+	out, ok := pruneNode(root, tiers, maxTier, deepestFilter, branch)
+	if !ok || (f.level != "" && !hasTreeNode(out, f.level, f.name)) {
+		if f.environment != "" {
+			return model.TreeNode{}, fmt.Errorf("no %s named %q in environment %q", f.level, f.name, f.environment)
 		}
-		return model.TreeNode{}, fmt.Errorf("no solution named %q", solution)
+		return model.TreeNode{}, fmt.Errorf("no %s named %q", f.level, f.name)
 	}
 	return out, nil
 }
@@ -304,18 +332,18 @@ func pruneTree(root model.TreeNode, depth, environment, solution string) (model.
 // pruneNode applies pruneTree to one node. ok=false drops the node: its name fails
 // the branch filter for its tier, or it sits above the deepest filtered tier and has
 // no matching descendant.
-func pruneNode(n model.TreeNode, maxTier, deepestFilter int, branch map[string]string) (model.TreeNode, bool) {
+func pruneNode(n model.TreeNode, tiers []string, maxTier, deepestFilter int, branch map[string]string) (model.TreeNode, bool) {
 	if want, filtered := branch[n.Level]; filtered && n.Name != want {
 		return model.TreeNode{}, false
 	}
-	tier := slices.Index(treeTiers, n.Level)
+	tier := slices.Index(tiers, n.Level)
 	if tier >= maxTier {
 		n.Children = nil
 		return n, true
 	}
 	kids := make([]model.TreeNode, 0, len(n.Children))
 	for _, c := range n.Children {
-		if p, ok := pruneNode(c, maxTier, deepestFilter, branch); ok {
+		if p, ok := pruneNode(c, tiers, maxTier, deepestFilter, branch); ok {
 			kids = append(kids, p)
 		}
 	}

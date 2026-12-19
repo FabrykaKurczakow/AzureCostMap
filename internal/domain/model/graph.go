@@ -29,11 +29,11 @@ type ResourceGroupNode struct {
 
 // ResourceNode is an :AzureResource node. ResourceID is the lowercased ARM id
 // (the key); ResourceGroup is the lowercased RG name (empty for RG-less,
-// subscription-scoped resources). Solution, Component, and Environment are the three
-// INDEPENDENT FinOps dimensions assigned during inventory sync,
-// each read verbatim from its own tag: Solution is a solution tag value or 'unknown';
-// Component is a component tag value, else the component_by_type override, else
-// 'unassigned'; Environment is an environment tag value or 'unknown' (no fallback).
+// subscription-scoped resources). Environment and Hierarchy are the FinOps grouping
+// assigned during inventory sync (Classification.ClassifyNode): Environment is the
+// environment tag value (or inherited, else 'unknown'); Hierarchy holds one value per
+// configured hierarchy level, root to leaf (len == len(Classification.Levels) for every
+// classified or synthetic node; nil with 0 levels).
 type ResourceNode struct {
 	ResourceID     string
 	IDRaw          string
@@ -45,9 +45,8 @@ type ResourceNode struct {
 	ResourceGroup  string
 	SKUJSON        string
 	TagsJSON       string
-	Solution       string
-	Component      string
 	Environment    string
+	Hierarchy      []string
 
 	// ManagedBy, DiskState, and LastOwnershipUpdateTime are DISK-ONLY fields
 	// (Microsoft.Compute/disks), carried from Resource as-is (never lowercased):

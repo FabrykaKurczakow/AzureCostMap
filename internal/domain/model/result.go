@@ -10,7 +10,8 @@ import "time"
 //
 // BillingPeriod and ChecksRan are filled at the end of a sync and persisted on the
 // :SyncRun node: the month the recommendation checks priced against ("" for a sync
-// without --month), and whether the checks ran.
+// without --month), and whether the checks ran. The hierarchy the sync classified
+// with is recorded on the :Tenant node (HierarchySignature), not on the run.
 type SyncRun struct {
 	ID            string
 	Timestamp     time.Time

@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/viper"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/FabrykaKurczakow/AzureCostMap/internal/domain/model"
 )
@@ -17,31 +20,43 @@ import (
 // directory, when classification.component_map_path is not set.
 const DefaultComponentMapPath = "config/component-map.yaml"
 
-// componentMapFile mirrors the on-disk component-map.yaml shape:
-// the tag key carrying each of the three INDEPENDENT classification dimensions
-// (solution, component, environment), all read verbatim, plus component_by_type — the
-// ONLY structural fallback (lowercased ARM resource type → component) for resources
-// that cannot carry a component tag. There is no allowed-set to parse; vocabulary is
-// enforced externally by Azure Policy, not by this tool.
+// componentMapFile mirrors the on-disk component-map.yaml shape: the environment tag
+// key and the ordered hierarchy of tag levels between environment and resource. There
+// is no allowed-set to parse; vocabulary is enforced externally (e.g. Azure Policy),
+// not by this tool.
 type componentMapFile struct {
-	SolutionTagKey  string            `mapstructure:"solution_tag_key"`
-	ComponentTagKey string            `mapstructure:"component_tag_key"`
-	EnvTagKey       string            `mapstructure:"env_tag_key"`
-	ComponentByType map[string]string `mapstructure:"component_by_type"`
+	EnvTagKey string               `mapstructure:"env_tag_key"`
+	Hierarchy []hierarchyLevelFile `mapstructure:"hierarchy"`
 }
 
-// LoadComponentMap reads the component map into a model.ComponentMap. The source is,
-// in order: path when set (a missing file is an error, never a silent fallback);
-// else DefaultComponentMapPath in the working directory when it exists; else
-// embedded, the copy built into the binary. It requires the three tag keys
-// (solution/component/environment) to be present and lowercases the
-// component_by_type keys (the ARM-type fallback for component). component_by_type is
-// OPTIONAL — an absent or empty map is valid (every untagged resource then resolves
-// to 'unassigned').
-func LoadComponentMap(path string, embedded []byte) (model.ComponentMap, error) {
-	// component_by_type keys are dotted ARM types (e.g. microsoft.compute/disks).
-	// Viper's default "." key delimiter would split them into nested maps, so use a
-	// delimiter that never appears in a tag key or ARM type.
+// hierarchyLevelFile is one element of the hierarchy list.
+type hierarchyLevelFile struct {
+	Tag                  string            `mapstructure:"tag"`
+	ByType               map[string]string `mapstructure:"by_type"`
+	InheritFromManagedRG bool              `mapstructure:"inherit_from_managed_rg"`
+}
+
+// removedKeys are the keys of the fixed solution/component shape, each with what
+// replaces it. A file that still sets one is rejected with both names.
+var removedKeys = []struct{ key, replacement string }{
+	{"solution_tag_key", "a hierarchy level: hierarchy: [{tag: solution, inherit_from_managed_rg: true}, ...]"},
+	{"component_tag_key", "a hierarchy level: hierarchy: [..., {tag: component, by_type: {...}}]"},
+	{"component_by_type", "the by_type map of a hierarchy level"},
+}
+
+// LoadComponentMap reads the classification config into a model.Classification. The
+// source is, in order: path when set (a missing file is an error, never a silent
+// fallback); else DefaultComponentMapPath in the working directory when it exists;
+// else embedded, the copy built into the binary.
+//
+// env_tag_key and hierarchy are required; `hierarchy: []` is the explicit 0-level
+// tree (environment → resource). Unknown keys, including a typo inside a level, are
+// rejected, and so are the removed keys of the old fixed shape. by_type keys are
+// lowercased. The result is checked with model.Classification.Validate.
+func LoadComponentMap(path string, embedded []byte) (model.Classification, error) {
+	// by_type keys are dotted ARM types (e.g. microsoft.compute/disks). Viper's
+	// default "." key delimiter would split them into nested maps, so use a delimiter
+	// that never appears in a tag key or ARM type.
 	v := viper.NewWithOptions(viper.KeyDelimiter("\x00"))
 	v.SetConfigType("yaml")
 
@@ -50,45 +65,81 @@ func LoadComponentMap(path string, embedded []byte) (model.ComponentMap, error) 
 		case err == nil:
 			path = DefaultComponentMapPath
 		case !errors.Is(err, fs.ErrNotExist):
-			return model.ComponentMap{}, fmt.Errorf("checking component map %s: %w", DefaultComponentMapPath, err)
+			return model.Classification{}, fmt.Errorf("checking component map %s: %w", DefaultComponentMapPath, err)
 		}
 	}
+	data := embedded
 	if path == "" {
 		path = "(embedded default)" // names the source in the errors below
-		if err := v.ReadConfig(bytes.NewReader(embedded)); err != nil {
-			return model.ComponentMap{}, fmt.Errorf("reading embedded component map: %w", err)
-		}
 	} else {
-		v.SetConfigFile(path)
-		if err := v.ReadInConfig(); err != nil {
-			return model.ComponentMap{}, fmt.Errorf("reading component map %s: %w", path, err)
+		var err error
+		if data, err = os.ReadFile(path); err != nil { // #nosec G304 -- path is the operator's own component map setting (classification.component_map_path or the default path).
+			return model.Classification{}, fmt.Errorf("reading component map %s: %w", path, err)
 		}
+	}
+	if err := v.ReadConfig(bytes.NewReader(data)); err != nil {
+		return model.Classification{}, fmt.Errorf("reading component map %s: %w", path, err)
+	}
+
+	// Checked before unmarshalling: UnmarshalExact would name the key but not what
+	// replaces it.
+	for _, rk := range removedKeys {
+		if v.IsSet(rk.key) {
+			return model.Classification{}, fmt.Errorf("component map %s: %s is no longer supported; use %s", path, rk.key, rk.replacement)
+		}
+	}
+	if !v.IsSet("hierarchy") {
+		return model.Classification{}, fmt.Errorf("component map %s: hierarchy is required; use `hierarchy: []` for environment → resource", path)
 	}
 
 	var file componentMapFile
-	if err := v.Unmarshal(&file); err != nil {
-		return model.ComponentMap{}, fmt.Errorf("unmarshaling component map %s: %w", path, err)
+	if err := v.UnmarshalExact(&file); err != nil {
+		return model.Classification{}, fmt.Errorf("unmarshaling component map %s: %w", path, err)
+	}
+	if err := checkByTypeKeyCase(data); err != nil {
+		return model.Classification{}, fmt.Errorf("component map %s: %w", path, err)
 	}
 
-	if file.SolutionTagKey == "" {
-		return model.ComponentMap{}, fmt.Errorf("component map %s: solution_tag_key is required", path)
+	c := model.Classification{EnvTagKey: file.EnvTagKey, Levels: make([]model.HierarchyLevel, 0, len(file.Hierarchy))}
+	for _, l := range file.Hierarchy {
+		level := model.HierarchyLevel{Tag: l.Tag, InheritFromManagedRG: l.InheritFromManagedRG}
+		if len(l.ByType) > 0 {
+			level.ByType = make(map[string]string, len(l.ByType))
+			for armType, value := range l.ByType {
+				level.ByType[strings.ToLower(armType)] = value
+			}
+		}
+		c.Levels = append(c.Levels, level)
 	}
-	if file.ComponentTagKey == "" {
-		return model.ComponentMap{}, fmt.Errorf("component map %s: component_tag_key is required", path)
+	if err := c.Validate(); err != nil {
+		return model.Classification{}, fmt.Errorf("component map %s: %w", path, err)
 	}
-	if file.EnvTagKey == "" {
-		return model.ComponentMap{}, fmt.Errorf("component map %s: env_tag_key is required", path)
-	}
+	return c, nil
+}
 
-	componentByType := make(map[string]string, len(file.ComponentByType))
-	for armType, component := range file.ComponentByType {
-		componentByType[strings.ToLower(armType)] = component
+// checkByTypeKeyCase rejects two by_type keys of one level that differ only in case:
+// ARM types are case-insensitive, and viper lowercases map keys while reading, so one
+// of the two would silently win. It parses the raw YAML, which keeps the keys as
+// written; the shape was already checked by UnmarshalExact.
+func checkByTypeKeyCase(data []byte) error {
+	var raw struct {
+		Hierarchy []struct {
+			Tag    string         `yaml:"tag"`
+			ByType map[string]any `yaml:"by_type"`
+		} `yaml:"hierarchy"`
 	}
-
-	return model.ComponentMap{
-		SolutionTagKey:  file.SolutionTagKey,
-		ComponentTagKey: file.ComponentTagKey,
-		EnvTagKey:       file.EnvTagKey,
-		ComponentByType: componentByType,
-	}, nil
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("parsing by_type keys: %w", err)
+	}
+	for i, l := range raw.Hierarchy {
+		seen := make(map[string]string, len(l.ByType))
+		for _, armType := range slices.Sorted(maps.Keys(l.ByType)) {
+			lower := strings.ToLower(armType)
+			if prev, dup := seen[lower]; dup {
+				return fmt.Errorf("hierarchy[%d] (tag %q): by_type keys %q and %q are the same ARM type (ARM types are case-insensitive)", i, l.Tag, prev, armType)
+			}
+			seen[lower] = armType
+		}
+	}
+	return nil
 }

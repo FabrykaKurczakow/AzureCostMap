@@ -408,112 +408,59 @@ func SyntheticReservationUnmatchedID(orderID string) string {
 	return "synthetic://reservation-unmatched/" + strings.ToLower(orderID)
 }
 
-// ComponentReservations is the component value for the per-subscription
-// reservation Purchase synthetic.
-const ComponentReservations = "reservations"
+// BucketReservations is the deepest-level value of the per-subscription reservation
+// Purchase synthetic.
+const BucketReservations = "reservations"
 
-// ComponentM365 is the component value for the tenant-level m365 synthetic.
-const ComponentM365 = "m365"
+// BucketM365 is the deepest-level value of the tenant-level m365 synthetic.
+const BucketM365 = "m365"
 
-// ComponentUnattributed is the component value for the per-subscription
-// unattributed synthetic (blank-resourceId actual spend carrying a real
-// subscription).
-const ComponentUnattributed = "unattributed"
+// BucketUnattributed is the deepest-level value of the per-subscription unattributed
+// synthetic (blank-resourceId actual spend carrying a real subscription).
+const BucketUnattributed = "unattributed"
 
-// ComponentReservationWaste is the component value for a per-order reservation
-// waste synthetic (unused amortized capacity).
-const ComponentReservationWaste = "reservation-waste"
+// BucketReservationWaste is the deepest-level value of a per-order reservation waste
+// synthetic (unused amortized capacity).
+const BucketReservationWaste = "reservation-waste"
 
-// ComponentReservationUnmatched is the component value for a per-order reservation
+// BucketReservationUnmatched is the deepest-level value of a per-order reservation
 // unmatched synthetic (amortized amounts whose consumer is not in inventory).
-const ComponentReservationUnmatched = "reservation-unmatched"
+const BucketReservationUnmatched = "reservation-unmatched"
 
-// ComponentUnassigned is the fail-loud catch-all component. It must trend to ~0.
-const ComponentUnassigned = "unassigned"
-
-// ComponentMap is the classification CONFIG loaded from component-map.yaml. It is
-// NOT a source of truth — tags are. It only (a) names the tag key
-// carrying each of the three INDEPENDENT classification dimensions (solution,
-// component, environment), all read verbatim with no closed-set validation, and (b)
-// supplies ComponentByType, the ONLY structural fallback: a lowercased ARM resource
-// type → component, used for resources that legitimately cannot carry a component
-// tag (chiefly AKS-managed node-RG resources). solution and environment have no
-// structural fallback — a subscription mixes solutions and environments, so the only
-// honest second step is 'unknown'.
-type ComponentMap struct {
-	SolutionTagKey  string
-	ComponentTagKey string
-	EnvTagKey       string
-	ComponentByType map[string]string
-}
-
-// ClassifyEnvironment resolves a resource's environment: the environment
-// tag value verbatim when present, else 'unknown' (fail-loud). There is NO
-// structural fallback — environment has no reliable structural signal.
-func (m ComponentMap) ClassifyEnvironment(tagValue string) string {
-	if tagValue != "" {
-		return tagValue
-	}
-	return EnvironmentUnknown
-}
-
-// ClassifySolution resolves a resource's solution: the solution tag value
-// verbatim when present, else 'unknown' (fail-loud). There is NO structural
-// fallback — solution is independent of component and has no structural signal.
-func (m ComponentMap) ClassifySolution(tagValue string) string {
-	if tagValue != "" {
-		return tagValue
-	}
-	return SolutionUnknown
-}
-
-// Classify resolves a resource's component by precedence: (1) the
-// component tag value verbatim when present; (2) else the ComponentByType override
-// keyed on the lowercased ARM type; (3) else 'unassigned' (fail-loud catch-all).
-func (m ComponentMap) Classify(componentTagValue, armType string) string {
-	if componentTagValue != "" {
-		return componentTagValue
-	}
-	if c, ok := m.ComponentByType[strings.ToLower(armType)]; ok {
-		return c
-	}
-	return ComponentUnassigned
-}
-
-// CostReconciliation is the post-ingest breakdown: the per-component amount totals
-// and the grand total for a billing period. The sync logs its breakdown; the
-// reconciliation checks compare its total with the fetched-row total or the
-// actual-view total within a tolerance.
+// CostReconciliation is the post-ingest breakdown: the amount totals per key (the
+// deepest hierarchy level's value, or the cost category) and the grand total for a
+// billing period. The sync logs its breakdown; the reconciliation checks compare its
+// total with the fetched-row total or the actual-view total within a tolerance.
 type CostReconciliation struct {
 	BillingPeriod string
 	Total         float64
-	ByComponent   map[string]float64
+	ByKey         map[string]float64
 }
 
-// ComponentBreakdown is one component's share of the period total, used for an
-// eyeball-friendly sorted log line.
-type ComponentBreakdown struct {
-	Component string
-	Amount    float64
-	Percent   float64
+// Breakdown is one key's share of the period total, used for an eyeball-friendly
+// sorted log line.
+type Breakdown struct {
+	Key     string
+	Amount  float64
+	Percent float64
 }
 
-// SortedBreakdown returns the per-component totals sorted descending by amount (ties
-// broken by component name) with each component's percentage of the total.
-func (r CostReconciliation) SortedBreakdown() []ComponentBreakdown {
-	out := make([]ComponentBreakdown, 0, len(r.ByComponent))
-	for component, amount := range r.ByComponent {
+// SortedBreakdown returns the per-key totals sorted descending by amount (ties broken
+// by key) with each key's percentage of the total.
+func (r CostReconciliation) SortedBreakdown() []Breakdown {
+	out := make([]Breakdown, 0, len(r.ByKey))
+	for key, amount := range r.ByKey {
 		pct := 0.0
 		if r.Total != 0 {
 			pct = amount / r.Total * 100
 		}
-		out = append(out, ComponentBreakdown{Component: component, Amount: amount, Percent: pct})
+		out = append(out, Breakdown{Key: key, Amount: amount, Percent: pct})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Amount != out[j].Amount {
 			return out[i].Amount > out[j].Amount
 		}
-		return out[i].Component < out[j].Component
+		return out[i].Key < out[j].Key
 	})
 	return out
 }

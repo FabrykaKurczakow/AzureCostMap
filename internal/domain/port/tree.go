@@ -11,10 +11,14 @@ import (
 // it; tests substitute a fake. Kept narrow so the service's dependency surface is
 // exactly what it needs.
 type TreeReader interface {
-	// CostRollupRows returns one aggregated row per live resource that incurred
-	// cost in the billing period (YYYY-MM): its total plus the subscription
-	// name, component, and ARM type the service rolls the tree up from.
+	// CostRollupRows returns one aggregated row per resource and cost category that
+	// incurred cost in the billing period (YYYY-MM): its total plus the subscription
+	// name, environment, stored hierarchy values and ARM type the service rolls the
+	// tree up from.
 	CostRollupRows(ctx context.Context, billingPeriod string) ([]model.CostRollupRow, error)
+	// HierarchyKeys returns the hierarchy_keys recorded on the :Tenant node (the level
+	// names of the stored hierarchy); found is false when none is recorded.
+	HierarchyKeys(ctx context.Context) (keys []string, found bool, err error)
 	// BillingCurrency returns the estate's billing currency; found is false when no
 	// cost month has been synced yet.
 	BillingCurrency(ctx context.Context) (c model.Currency, found bool, err error)

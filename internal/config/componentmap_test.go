@@ -3,10 +3,12 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	defaults "github.com/FabrykaKurczakow/AzureCostMap/config"
+	"github.com/FabrykaKurczakow/AzureCostMap/internal/domain/model"
 )
 
 // componentMapPath is the real curated map, loaded from the repo root (tests run
@@ -16,115 +18,148 @@ const componentMapPath = "../../config/component-map.yaml"
 func TestLoadComponentMap_RealFile(t *testing.T) {
 	t.Parallel()
 
-	cm, err := LoadComponentMap(componentMapPath, nil)
+	got, err := LoadComponentMap(componentMapPath, nil)
 	if err != nil {
 		t.Fatalf("LoadComponentMap: %v", err)
 	}
-
-	// The three tag keys naming each independent dimension are read verbatim.
-	if cm.SolutionTagKey != "solution" {
-		t.Errorf("SolutionTagKey = %q, want solution", cm.SolutionTagKey)
+	want := model.Classification{
+		EnvTagKey: "environment",
+		Levels: []model.HierarchyLevel{
+			{Tag: "solution", InheritFromManagedRG: true},
+			{Tag: "component", ByType: map[string]string{
+				"microsoft.compute/disks":             "storage",
+				"microsoft.network/loadbalancers":     "network",
+				"microsoft.network/publicipaddresses": "network",
+			}},
+		},
 	}
-	if cm.ComponentTagKey != "component" {
-		t.Errorf("ComponentTagKey = %q, want component", cm.ComponentTagKey)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("LoadComponentMap = %+v, want %+v", got, want)
 	}
-	if cm.EnvTagKey != "environment" {
-		t.Errorf("EnvTagKey = %q, want environment", cm.EnvTagKey)
-	}
-
-	t.Run("component_by_type override keys lowercased", func(t *testing.T) {
-		tests := []struct {
-			armType       string
-			wantComponent string
-		}{
-			{"microsoft.compute/disks", "storage"},
-			{"microsoft.network/loadbalancers", "network"},
-			{"microsoft.network/publicipaddresses", "network"},
-		}
-		for _, tt := range tests {
-			if got := cm.ComponentByType[tt.armType]; got != tt.wantComponent {
-				t.Errorf("ComponentByType[%q] = %q, want %q", tt.armType, got, tt.wantComponent)
-			}
-		}
-		if _, ok := cm.ComponentByType["not-a-type"]; ok {
-			t.Errorf("unexpected component_by_type entry for a bogus type")
-		}
-	})
-
-	t.Run("Classify precedence (tag -> type override -> unassigned)", func(t *testing.T) {
-		// Component tag value wins verbatim (no closed-set validation).
-		if got := cm.Classify("anything-goes", "microsoft.compute/disks"); got != "anything-goes" {
-			t.Errorf("tag-value precedence: got %q, want anything-goes", got)
-		}
-		// No tag → component_by_type override on the ARM type.
-		if got := cm.Classify("", "microsoft.compute/disks"); got != "storage" {
-			t.Errorf("type override: got %q, want storage", got)
-		}
-		// Type override lookup is case-insensitive on the ARM type key.
-		if got := cm.Classify("", "Microsoft.Compute/Disks"); got != "storage" {
-			t.Errorf("case-insensitive type: got %q, want storage", got)
-		}
-		// No tag, type not in the override → unassigned.
-		if got := cm.Classify("", "microsoft.unknown/things"); got != "unassigned" {
-			t.Errorf("catch-all: got %q, want unassigned", got)
-		}
-	})
 }
 
-func TestLoadComponentMap_MissingTagKeys(t *testing.T) {
+// TestLoadComponentMap_DottedByTypeKeysSurvive: with the \x00 key delimiter, dotted ARM
+// types inside a list element stay one key, and keys are lowercased.
+func TestLoadComponentMap_DottedByTypeKeysSurvive(t *testing.T) {
+	t.Parallel()
+
+	path := writeTempYAML(t, `env_tag_key: env
+hierarchy:
+  - tag: team
+    by_type:
+      Microsoft.Compute/Disks: storage
+      microsoft.web/sites.slots: web
+  - tag: app
+`)
+	c, err := LoadComponentMap(path, nil)
+	if err != nil {
+		t.Fatalf("LoadComponentMap: %v", err)
+	}
+	want := map[string]string{"microsoft.compute/disks": "storage", "microsoft.web/sites.slots": "web"}
+	if len(c.Levels) != 2 || !reflect.DeepEqual(c.Levels[0].ByType, want) || c.Levels[1].ByType != nil {
+		t.Errorf("levels = %+v, want team by_type %v and app with none", c.Levels, want)
+	}
+}
+
+func TestLoadComponentMap_EmptyHierarchyIsZeroLevels(t *testing.T) {
+	t.Parallel()
+
+	c, err := LoadComponentMap(writeTempYAML(t, "env_tag_key: environment\nhierarchy: []\n"), nil)
+	if err != nil {
+		t.Fatalf("LoadComponentMap: %v", err)
+	}
+	if c.EnvTagKey != "environment" || len(c.Levels) != 0 {
+		t.Errorf("got %+v, want environment and 0 levels", c)
+	}
+}
+
+func TestLoadComponentMap_Rejects(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name    string
 		yaml    string
-		wantErr string
+		wantErr []string
 	}{
-		{
-			name:    "missing solution_tag_key",
-			yaml:    "component_tag_key: component\nenv_tag_key: environment\n",
-			wantErr: "solution_tag_key is required",
-		},
-		{
-			name:    "missing component_tag_key",
-			yaml:    "solution_tag_key: solution\nenv_tag_key: environment\n",
-			wantErr: "component_tag_key is required",
-		},
-		{
-			name:    "missing env_tag_key",
-			yaml:    "solution_tag_key: solution\ncomponent_tag_key: component\n",
-			wantErr: "env_tag_key is required",
-		},
+		{"missing hierarchy", "env_tag_key: environment\n",
+			[]string{"hierarchy is required", "hierarchy: []"}},
+		{"null hierarchy", "env_tag_key: environment\nhierarchy:\n",
+			[]string{"hierarchy is required"}},
+		{"missing env_tag_key", "hierarchy: []\n", []string{"env_tag_key is required"}},
+		{"removed solution_tag_key", "env_tag_key: e\nsolution_tag_key: solution\nhierarchy: []\n",
+			[]string{"solution_tag_key", "hierarchy level"}},
+		{"removed component_tag_key", "env_tag_key: e\ncomponent_tag_key: component\nhierarchy: []\n",
+			[]string{"component_tag_key", "hierarchy level"}},
+		{"removed component_by_type", "env_tag_key: e\nhierarchy: []\ncomponent_by_type:\n  microsoft.compute/disks: storage\n",
+			[]string{"component_by_type", "by_type map of a hierarchy level"}},
+		{"typo inside a level", "env_tag_key: e\nhierarchy:\n  - tag: solution\n    inherit_from_managedrg: true\n",
+			[]string{"inherit_from_managedrg"}},
+		{"unknown top-level key", "env_tag_key: e\nhierarchy: []\nextra: 1\n", []string{"extra"}},
+		{"empty tag", "env_tag_key: e\nhierarchy:\n  - tag: a\n  - by_type: {x/y: z}\n",
+			[]string{"hierarchy[1]", "tag is empty"}},
+		{"duplicate tag case-insensitive", "env_tag_key: e\nhierarchy:\n  - tag: Team\n  - tag: app\n  - tag: team\n",
+			[]string{"hierarchy[2]", `"team"`, "hierarchy[0]"}},
+		{"tag equals env_tag_key", "env_tag_key: Env\nhierarchy:\n  - tag: env\n",
+			[]string{"hierarchy[0]", `"env"`, "env_tag_key"}},
+		{"fixed level name tenant", "env_tag_key: e\nhierarchy:\n  - tag: Tenant\n", []string{"hierarchy[0]", `"Tenant"`, "fixed tree level"}},
+		{"fixed level name environment", "env_tag_key: e\nhierarchy:\n  - tag: environment\n", []string{"hierarchy[0]", "fixed tree level"}},
+		{"fixed level name resource", "env_tag_key: e\nhierarchy:\n  - tag: resource\n", []string{"fixed tree level"}},
+		{"fixed level name category", "env_tag_key: e\nhierarchy:\n  - tag: category\n", []string{"fixed tree level"}},
+		{"fixed level name meter", "env_tag_key: e\nhierarchy:\n  - tag: METER\n", []string{"fixed tree level"}},
+		{"export column collision between levels", "env_tag_key: e\nhierarchy:\n  - tag: cost-center\n  - tag: cost_center\n",
+			[]string{"hierarchy[1]", "x_Cost_center", "collides"}},
+		// The only tags whose column would be x_Environment are fixed level names.
+		{"tag whose column is x_Environment", "env_tag_key: env\nhierarchy:\n  - tag: Environment\n",
+			[]string{"hierarchy[0]"}},
+		{"empty by_type value", "env_tag_key: e\nhierarchy:\n  - tag: app\n  - tag: team\n    by_type:\n      microsoft.compute/disks: \"\"\n",
+			[]string{"hierarchy[1]", `"team"`, `by_type value for "microsoft.compute/disks" is empty`}},
+		{"whitespace-only by_type value", "env_tag_key: e\nhierarchy:\n  - tag: team\n    by_type:\n      microsoft.compute/disks: \"  \"\n",
+			[]string{"hierarchy[0]", `"team"`, "is empty"}},
+		{"null by_type value", "env_tag_key: e\nhierarchy:\n  - tag: team\n    by_type:\n      microsoft.compute/disks:\n",
+			[]string{"hierarchy[0]", `"team"`, "is empty"}},
+		{"by_type keys colliding after lowercasing", "env_tag_key: e\nhierarchy:\n  - tag: team\n    by_type:\n      Microsoft.Compute/Disks: storage\n      microsoft.compute/disks: disk\n",
+			[]string{"hierarchy[0]", `"team"`, `"Microsoft.Compute/Disks"`, `"microsoft.compute/disks"`, "same ARM type"}},
+		{"tag with leading whitespace", "env_tag_key: e\nhierarchy:\n  - tag: \" team\"\n",
+			[]string{"hierarchy[0]", `" team"`, "leading or trailing whitespace"}},
+		{"tag with trailing whitespace", "env_tag_key: e\nhierarchy:\n  - tag: app\n  - tag: \"team \"\n",
+			[]string{"hierarchy[1]", `"team "`, "leading or trailing whitespace"}},
+		{"env_tag_key with whitespace", "env_tag_key: \"env \"\nhierarchy: []\n",
+			[]string{"env_tag_key", `"env "`, "leading or trailing whitespace"}},
+		{"whitespace-only env_tag_key", "env_tag_key: \"  \"\nhierarchy: []\n", []string{"env_tag_key is required"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			path := writeTempYAML(t, tt.yaml)
-			_, err := LoadComponentMap(path, nil)
+			_, err := LoadComponentMap(writeTempYAML(t, tt.yaml), nil)
 			if err == nil {
-				t.Fatalf("LoadComponentMap(%q): want error containing %q, got nil", tt.name, tt.wantErr)
+				t.Fatalf("want an error containing %q, got nil", tt.wantErr)
 			}
-			if !strings.Contains(err.Error(), tt.wantErr) {
-				t.Errorf("error = %q, want it to contain %q", err.Error(), tt.wantErr)
+			for _, w := range tt.wantErr {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error = %q, want it to contain %q", err.Error(), w)
+				}
 			}
 		})
 	}
 }
 
-func TestLoadComponentMap_ComponentByTypeOptional(t *testing.T) {
+// TestFOCUSLevelColumn pins the export column naming: x_ + sanitized tag with its first
+// rune upper-cased.
+func TestFOCUSLevelColumn(t *testing.T) {
 	t.Parallel()
 
-	// The three tag keys present, no component_by_type at all — valid (every untagged
-	// resource then resolves to 'unassigned').
-	path := writeTempYAML(t, "solution_tag_key: solution\ncomponent_tag_key: component\nenv_tag_key: environment\n")
-	cm, err := LoadComponentMap(path, nil)
-	if err != nil {
-		t.Fatalf("LoadComponentMap with no component_by_type: %v", err)
+	tests := map[string]string{
+		"solution":    "x_Solution",
+		"component":   "x_Component",
+		"cost-center": "x_Cost_center",
+		"Team.Name":   "x_Team_Name",
+		"9lives":      "x_9lives",
+		"żółw":        "x____w",
 	}
-	if len(cm.ComponentByType) != 0 {
-		t.Errorf("ComponentByType = %v, want empty", cm.ComponentByType)
-	}
-	if got := cm.Classify("", "microsoft.compute/disks"); got != "unassigned" {
-		t.Errorf("Classify with empty override: got %q, want unassigned", got)
+	for tag, want := range tests {
+		if got := model.FOCUSLevelColumn(tag); got != want {
+			t.Errorf("FOCUSLevelColumn(%q) = %q, want %q", tag, got, want)
+		}
 	}
 }
 
@@ -137,13 +172,12 @@ func TestLoadComponentMap_EmbeddedWhenNoFile(t *testing.T) {
 	}
 	t.Chdir(t.TempDir())
 
-	cm, err := LoadComponentMap("", defaults.ComponentMap())
+	got, err := LoadComponentMap("", defaults.ComponentMap())
 	if err != nil {
 		t.Fatalf("LoadComponentMap from the embedded default: %v", err)
 	}
-	if cm.SolutionTagKey != want.SolutionTagKey || cm.ComponentTagKey != want.ComponentTagKey ||
-		cm.EnvTagKey != want.EnvTagKey || len(cm.ComponentByType) != len(want.ComponentByType) {
-		t.Errorf("embedded map = %+v, want the content of config/component-map.yaml %+v", cm, want)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("embedded map = %+v, want the content of config/component-map.yaml %+v", got, want)
 	}
 }
 
@@ -152,27 +186,27 @@ func TestLoadComponentMap_WorkingDirFileOverridesEmbedded(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "config"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	local := "solution_tag_key: sol\ncomponent_tag_key: comp\nenv_tag_key: env\n"
+	local := "env_tag_key: env\nhierarchy:\n  - tag: sol\n"
 	if err := os.WriteFile(filepath.Join(dir, DefaultComponentMapPath), []byte(local), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
 
-	cm, err := LoadComponentMap("", defaults.ComponentMap())
+	c, err := LoadComponentMap("", defaults.ComponentMap())
 	if err != nil {
 		t.Fatalf("LoadComponentMap: %v", err)
 	}
-	if cm.SolutionTagKey != "sol" {
-		t.Errorf("SolutionTagKey = %q, want sol from the working-directory file", cm.SolutionTagKey)
+	if got := c.Keys(); !reflect.DeepEqual(got, []string{"sol"}) {
+		t.Errorf("keys = %v, want [sol] from the working-directory file", got)
 	}
 
 	// An explicit path beats both the working-directory file and the embedded copy.
-	explicit := writeTempYAML(t, "solution_tag_key: explicit\ncomponent_tag_key: c\nenv_tag_key: e\n")
-	if cm, err = LoadComponentMap(explicit, defaults.ComponentMap()); err != nil {
+	explicit := writeTempYAML(t, "env_tag_key: e\nhierarchy:\n  - tag: explicit\n")
+	if c, err = LoadComponentMap(explicit, defaults.ComponentMap()); err != nil {
 		t.Fatalf("LoadComponentMap(explicit): %v", err)
 	}
-	if cm.SolutionTagKey != "explicit" {
-		t.Errorf("SolutionTagKey = %q, want explicit", cm.SolutionTagKey)
+	if got := c.Keys(); !reflect.DeepEqual(got, []string{"explicit"}) {
+		t.Errorf("keys = %v, want [explicit]", got)
 	}
 }
 

@@ -6,8 +6,8 @@ import "strings"
 // ResourceGroup, and Type are empty when their segment is absent (tenant-level ids,
 // or ids that do not follow the /subscriptions/<id>/resourcegroups/<name>/providers/
 // <namespace>/<type>/... form). Type is the two-segment ARM resource type
-// (<namespace>/<type>, e.g. "microsoft.compute/disks") — the component_by_type
-// fallback key.
+// (<namespace>/<type>, e.g. "microsoft.compute/disks") — the key of a hierarchy
+// level's by_type fallback.
 type ARMID struct {
 	SubscriptionID string
 	ResourceGroup  string
@@ -23,7 +23,7 @@ type ARMID struct {
 // (deleted mid-month) this is how the service derives the RG and type to classify it
 // so the amount is not lost. The type is the provider namespace plus the first type
 // segment following "providers" (e.g. "microsoft.compute/disks"), matching the
-// component_by_type fallback keys.
+// by_type fallback keys.
 func ParseARMID(id string) ARMID {
 	lower := strings.ToLower(id)
 	segments := strings.Split(strings.TrimPrefix(lower, "/"), "/")

@@ -63,12 +63,46 @@ The component map is its own YAML file:
 
 | Key | Required | Meaning |
 |---|---|---|
-| `solution_tag_key` | yes | Tag key that holds the solution. Default file: `solution`. |
-| `component_tag_key` | yes | Tag key that holds the component. Default file: `component`. |
 | `env_tag_key` | yes | Tag key that holds the environment. Default file: `environment`. |
-| `component_by_type` | no | Map from lowercase ARM resource type to a component, used when a resource has no component tag. |
+| `hierarchy` | yes | The tree levels between environment and resource, root to leaf. `hierarchy: []` means none (environment → resource). Default file: `solution`, then `component`. |
+| `hierarchy[].tag` | yes | Tag key read for this level. The level is named after it in the tree, the API, the MCP tools and the FOCUS export. |
+| `hierarchy[].inherit_from_managed_rg` | no | `true` lets a resource with no tag for this level take the value of that tag on the resource that owns its managed resource group. Default `false`. |
+| `hierarchy[].by_type` | no | Map from ARM resource type to a value, used when a resource has no tag for this level (and inherited nothing). Keys are lowercased on load. |
 
-See [Tagging](tagging.md) for how these are applied.
+The default file:
+
+```yaml
+env_tag_key: environment
+hierarchy:
+  - tag: solution
+    inherit_from_managed_rg: true
+  - tag: component
+    by_type:
+      microsoft.compute/disks: storage
+      microsoft.network/loadbalancers: network
+      microsoft.network/publicipaddresses: network
+```
+
+`sync` refuses to start, naming the level index and tag, when a level:
+
+- has an empty `tag`, or one with leading or trailing whitespace;
+- has a `by_type` entry with an empty value (`""`, only spaces, or no value), or two `by_type` keys
+  that differ only in case (ARM types are case-insensitive);
+- repeats another level's tag (compared case-insensitively, as Azure tag names are);
+- uses the `env_tag_key` (case-insensitively);
+- is named, in any case, `tenant`, `environment`, `resource`, `category` or `meter` (the fixed tree
+  levels);
+- would get the same FOCUS export column as another level or a fixed column
+  (see [FOCUS export](focus-export.md)).
+
+A file without `env_tag_key` (or with one that has leading or trailing whitespace) or without
+`hierarchy` is rejected, and so is any unknown key, including
+the old `solution_tag_key`, `component_tag_key` and `component_by_type` (the error names the
+replacement).
+
+Changing the hierarchy needs a wipe and a re-sync of every month; see
+[Tagging](tagging.md#changing-the-hierarchy). See [Tagging](tagging.md) for how the levels are
+applied.
 
 ### Optimization checks
 

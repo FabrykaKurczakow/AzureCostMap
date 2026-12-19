@@ -87,9 +87,10 @@ type GraphStore interface {
 	// (creating a minimal node for an owner absent from inventory). The whole
 	// operation is idempotent per period — re-running replaces, never appends.
 	ReplaceCostLines(ctx context.Context, billingPeriod string, synthetics []model.ResourceNode, lines []model.CostLineNode, run model.SyncRun) error
-	// SumCost returns the total amount and the per-component amount breakdown for a
-	// billing period, the input to the reconciliation assertion.
-	SumCost(ctx context.Context, billingPeriod string) (total float64, byComponent map[string]float64, err error)
+	// SumCost returns the total amount and the amount breakdown by the deepest
+	// hierarchy level's value ('unknown' with 0 levels) for a billing period, the input
+	// to the reconciliation assertion.
+	SumCost(ctx context.Context, billingPeriod string) (total float64, byKey map[string]float64, err error)
 
 	// LiveResourceIDs returns the set of all :AzureResource ids (lowercased) —
 	// real, synthetic, and cost-only stubs alike — that the amortizer matches
@@ -103,11 +104,11 @@ type GraphStore interface {
 	// replaces, never appends; actual (billed) lines are untouched.
 	WriteAmortization(ctx context.Context, billingPeriod string, owners []model.ResourceNode, lines []model.CostLineNode, run model.SyncRun) error
 	// SumAmortizedView returns the amortized-view total amount for a period plus its
-	// per-category and per-component breakdowns. The total = Σ amount over
+	// per-category and per-deepest-level breakdowns. The total = Σ amount over
 	// (actual non-Purchase) and (amortized) lines — the reservation purchase amount is
 	// replaced by the amortized lines, not double-counted — and is the amortization
 	// pass's reconciliation gate.
-	SumAmortizedView(ctx context.Context, billingPeriod string) (total float64, byCategory, byComponent map[string]float64, err error)
+	SumAmortizedView(ctx context.Context, billingPeriod string) (total float64, byCategory, byKey map[string]float64, err error)
 
 	// SumActualCostBySubscription returns the per-subscription actual (metric=
 	// 'actual') amount for a billing period, keyed by the owning resource's lowercased
