@@ -88,6 +88,7 @@ func seedGraphEstate(t *testing.T, st *Store) {
 	}, run); err != nil {
 		t.Fatalf("attachments: %v", err)
 	}
+	recordHierarchyKeys(t, st, []string{}) // the seeded owners carry no hierarchy levels
 }
 
 func graphOf(t *testing.T, st *Store, ref model.GraphRef, limit int) model.Graph {

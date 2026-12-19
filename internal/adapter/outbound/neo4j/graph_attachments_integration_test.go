@@ -100,7 +100,7 @@ func seedAttachmentEstate(t *testing.T, st *Store) model.SyncRun {
 		t.Fatalf("resources: %v", err)
 	}
 	stub := model.ResourceNode{ResourceID: aStub, IDRaw: aStub, Name: "os-stub", Type: "cost-only",
-		SubscriptionID: "s1", ResourceGroup: "node", Component: model.ComponentUnattributed}
+		SubscriptionID: "s1", ResourceGroup: "node"}
 	lines = append(lines, line(aStub, 5))
 	if err := st.ReplaceCostLines(ctx, graphMonth, []model.ResourceNode{stub}, lines, run); err != nil {
 		t.Fatalf("cost lines: %v", err)
@@ -310,6 +310,7 @@ func TestIntegration_GraphRootFocusWire(t *testing.T) {
 func TestIntegration_GraphK5TenantEqualsTreeWithRelationEdges(t *testing.T) {
 	st := testStore(t)
 	seedAttachmentEstate(t, st)
+	recordHierarchyKeys(t, st, []string{}) // the seeded owners carry no hierarchy levels
 	tenant := graphOf(t, st, model.GraphRef{Kind: model.GraphKindTenant}, 50)
 	tree, err := service.NewTreeService(st, zerolog.Nop()).Tree(context.Background(), graphMonth, "EUR")
 	if err != nil {

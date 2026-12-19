@@ -34,7 +34,7 @@ func TestIntegration_MeterListsRoundTrip(t *testing.T) {
 		row("Standard", "Rule", 2.5),
 		row("Standard", "", 0.3),
 		row("Standard", "Idle", 0),
-	}, month)
+	}, month, 2)
 	if err := model.CheckMeterConservation(routing.Lines); err != nil {
 		t.Fatalf("gate: %v", err)
 	}

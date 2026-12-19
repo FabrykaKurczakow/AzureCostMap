@@ -17,7 +17,7 @@ import (
 // getChanges serves GET /api/changes over recs and returns the status and body.
 func getChanges(t *testing.T, recs *fakeRecs) (status int, body string) {
 	t.Helper()
-	h := NewHandler(&fakeTree{}, recs, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+	h := NewHandler(&fakeTree{}, &fakeTree{}, recs, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/changes", http.NoBody)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

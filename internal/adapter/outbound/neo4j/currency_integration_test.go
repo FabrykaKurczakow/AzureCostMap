@@ -49,7 +49,7 @@ func TestIntegration_ReplaceCostLinesAmountProperty(t *testing.T) {
 	seedRun(t, st, "run-1", time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC), []string{"a"})
 
 	routing := model.RouteCostRows([]model.CostRow{{ResourceID: "/subscriptions/s1/resourcegroups/rg1/providers/p/r/a",
-		SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Storage", Meter: "LRS", Amount: 1234, Currency: "JPY"}}, "2026-05")
+		SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Storage", Meter: "LRS", Amount: 1234, Currency: "JPY"}}, "2026-05", 2)
 	if err := st.ReplaceCostLines(ctx, "2026-05", routing.Synthetics, routing.Lines, model.SyncRun{ID: "run-1"}); err != nil {
 		t.Fatalf("ReplaceCostLines: %v", err)
 	}

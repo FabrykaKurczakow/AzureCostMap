@@ -97,7 +97,7 @@ func runSync(ctx context.Context, cfgPath, month string) error {
 	}
 	logger := newLogger(cfg.Log.Level)
 
-	componentMap, err := config.LoadComponentMap(cfg.Classification.ComponentMapPath, defaults.ComponentMap())
+	classification, err := config.LoadComponentMap(cfg.Classification.ComponentMapPath, defaults.ComponentMap())
 	if err != nil {
 		return fmt.Errorf("loading component map: %w", err)
 	}
@@ -155,7 +155,7 @@ func runSync(ctx context.Context, cfgPath, month string) error {
 		MgmtGroup:                      cfg.Azure.MgmtGroup,
 		ExpectedSubscriptions:          cfg.Azure.ExpectedSubscriptions,
 		DenySubscriptions:              cfg.Azure.DenySubscriptions,
-		ComponentMap:                   componentMap,
+		Classification:                 classification,
 		Month:                          month,
 		OrphanMinUnattachedDays:        cfg.Recommendations.OrphanMinUnattachedDays,
 		OrphanMinSnapshotDays:          cfg.Recommendations.OrphanMinSnapshotDays,
@@ -209,7 +209,7 @@ func runServe(ctx context.Context, cfgPath, addr string) error {
 	// The Host allowlist covers the API, the SPA and /mcp; /healthz and /readyz in the
 	// serve mux stay outside it so orchestrator probes (Host = pod IP) still answer.
 	api := httpadapter.AllowHosts(
-		httpadapter.NewHandler(treeSvc, recSvc, graphSvc, budgetSvc, utilisationSvc, assets, logger).Handler(),
+		httpadapter.NewHandler(treeSvc, treeSvc, recSvc, graphSvc, budgetSvc, utilisationSvc, assets, logger).Handler(),
 		cfg.Serve.AllowedHosts,
 	)
 

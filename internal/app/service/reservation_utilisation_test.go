@@ -84,7 +84,7 @@ func TestWriteReservationUtilisation_CompleteMonthOnly(t *testing.T) {
 	usages := []model.ReservationUsage{{OrderID: order, SKU: "Standard_B2ats_v2", AvgUtilizationPercentage: 68.2,
 		Weights: map[string]float64{"vm": 1}, ProvisioningState: "Succeeded", ExpiryDate: time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)}}
 	pOrder, subByOrder := purchaseByOrder(rows)
-	perOrder := model.Amortize(buildReservationOrders(usages, pOrder, subByOrder, zerolog.Nop()), "2026-11", map[string]struct{}{}, "EUR").PerOrder
+	perOrder := model.Amortize(buildReservationOrders(usages, pOrder, subByOrder, zerolog.Nop()), "2026-11", map[string]struct{}{}, "EUR", 2).PerOrder
 
 	tests := []struct {
 		name     string

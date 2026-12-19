@@ -134,7 +134,7 @@ func TestIngestForecast_AcceptanceShape(t *testing.T) {
 	// Serve-time: the Dec MTD view (usage 801.75 non-reservation, 612.30 amortized
 	// reservation) projects to 749.60/4×31 + 612.30 + 2417.05 = 8,838.75.
 	row := func(env, cat string, amount float64) model.CostRollupRow {
-		return model.CostRollupRow{Environment: env, Solution: "s", Component: "c", ResourceID: env + cat, ResourceName: env, Category: cat, Amount: amount}
+		return model.CostRollupRow{Environment: env, Hierarchy: []string{"s", "c"}, ResourceID: env + cat, ResourceName: env, Category: cat, Amount: amount}
 	}
 	reader := &fakeTreeReader{
 		periods: []string{"2026-11", "2026-12"},

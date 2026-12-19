@@ -85,7 +85,7 @@ func TestAmortize_StampsEstateCurrency(t *testing.T) {
 		OrderID: "o1", SubscriptionID: "s1", SKU: "sku", Purchase: 1000, AvgUtilizationPercentage: 50,
 		Weights: map[string]float64{"/sub/live": 1, "/sub/ghost": 1},
 	}}
-	res := Amortize(orders, "2026-05", map[string]struct{}{"/sub/live": {}}, "PLN")
+	res := Amortize(orders, "2026-05", map[string]struct{}{"/sub/live": {}}, "PLN", 2)
 	lines := append(append(append([]CostLineNode{}, res.Lines...), res.WasteLines...), res.UnmatchedLines...)
 	if len(res.Lines) == 0 || len(res.WasteLines) == 0 || len(res.UnmatchedLines) == 0 {
 		t.Fatalf("want consumer, waste and unmatched lines, got %d/%d/%d", len(res.Lines), len(res.WasteLines), len(res.UnmatchedLines))

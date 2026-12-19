@@ -26,7 +26,7 @@ func TestRouteCostRows_KeepsMeterBreakdownPerLine(t *testing.T) {
 		row("Standard", "Idle", 0),               // 0 EUR: kept
 	}
 
-	got := RouteCostRows(rows, "2026-11")
+	got := RouteCostRows(rows, "2026-11", 2)
 	if len(got.Lines) != 1 {
 		t.Fatalf("lines = %d, want 1 (all rows share one key)", len(got.Lines))
 	}
@@ -65,7 +65,7 @@ func TestRouteCostRows_MetersStayOnTheirLine(t *testing.T) {
 		{ResourceID: sa, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Storage", MeterSubCategory: "Blob", Meter: "LRS Data Stored", Amount: 4},
 		{ResourceID: sa, SubscriptionID: "s1", ChargeType: "Usage", MeterCategory: "Storage", MeterSubCategory: "Blob", Meter: "Read Operations", Amount: 1},
 	}
-	got := RouteCostRows(rows, "2026-11")
+	got := RouteCostRows(rows, "2026-11", 2)
 	if len(got.Lines) != 2 {
 		t.Fatalf("lines = %d, want 2 (storage + operations)", len(got.Lines))
 	}

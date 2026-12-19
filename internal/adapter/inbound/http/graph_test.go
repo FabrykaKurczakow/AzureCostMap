@@ -34,7 +34,7 @@ func (f *fakeGraph) Graph(_ context.Context, month string, ref model.GraphRef, l
 
 func graphGet(t *testing.T, f *fakeGraph, query string) *httptest.ResponseRecorder {
 	t.Helper()
-	h := NewHandler(&fakeTree{}, &fakeRecs{}, f, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+	h := NewHandler(&fakeTree{}, &fakeTree{}, &fakeRecs{}, f, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/graph"+query, http.NoBody))
 	return rec

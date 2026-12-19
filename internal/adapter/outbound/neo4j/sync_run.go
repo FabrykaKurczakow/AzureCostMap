@@ -45,7 +45,7 @@ SET r.ts                = $ts,
     r.billing_period    = $billing_period,
     r.checks_ran        = $checks_ran,
     r.coverage_json     = $coverage_json,
-    r.headline_amount      = $s.headline_amount,
+    r.headline_amount     = $s.headline_amount,
     r.headline_from_amount = $s.headline_from_amount,
     r.previous_run_id      = $s.previous_run_id,
     r.first_run            = $s.first_run,
@@ -129,6 +129,78 @@ func (s *Store) RecordRun(ctx context.Context, run model.SyncRun, coverage []mod
 		"coverage_json":  covJSON,
 		"s":              summaryParams(summary),
 	})
+}
+
+// recordHierarchyQuery stores the hierarchy signature on the tenant root, both
+// properties in one SET.
+const recordHierarchyQuery = `
+MERGE (t:Tenant {tenant_id: $tenant_id})
+ON CREATE SET t.created_at = datetime()
+SET t.env_tag_key = $env_tag_key, t.hierarchy_keys = $hierarchy_keys, t.updated_at = datetime()
+`
+
+// RecordHierarchy implements port.SyncRunRecorder.
+func (s *Store) RecordHierarchy(ctx context.Context, tenantID string, sig model.HierarchySignature) error {
+	return s.write(ctx, "record hierarchy", recordHierarchyQuery, map[string]any{
+		"tenant_id":      tenantID,
+		"env_tag_key":    sig.EnvTagKey,
+		"hierarchy_keys": nonNil(sig.Keys), // a list even with 0 levels: [] is "recorded"
+	})
+}
+
+// hierarchySignaturesQuery returns the signature of every tenant that carries one.
+const hierarchySignaturesQuery = `
+MATCH (t:Tenant) WHERE t.hierarchy_keys IS NOT NULL
+RETURN t.tenant_id AS tenant_id, t.env_tag_key AS env_tag_key, t.hierarchy_keys AS hierarchy_keys
+ORDER BY t.tenant_id
+`
+
+// hierarchySignature reads the recorded signature; found is false when no tenant
+// carries one. Tenants carrying different signatures fail. An empty stored list is
+// found with zero keys (the 0-level hierarchy).
+func (s *Store) hierarchySignature(ctx context.Context) (sig model.HierarchySignature, found bool, err error) {
+	err = s.read(ctx, "hierarchy signature", hierarchySignaturesQuery, nil, func(rec *neo4jdriver.Record) error {
+		got := model.HierarchySignature{EnvTagKey: asString(mustGet(rec, "env_tag_key")), Keys: asStringSlice(mustGet(rec, "hierarchy_keys"))}
+		if found && !got.Equal(sig) {
+			return fmt.Errorf("tenant %s records hierarchy %v (env_tag_key %q), another tenant records %v (env_tag_key %q)",
+				asString(mustGet(rec, "tenant_id")), got.Keys, got.EnvTagKey, sig.Keys, sig.EnvTagKey)
+		}
+		sig, found = got, true
+		return nil
+	})
+	if err != nil {
+		return model.HierarchySignature{}, false, err
+	}
+	return sig, found, nil
+}
+
+// hasResourcesQuery reports whether any :AzureResource exists.
+const hasResourcesQuery = `RETURN EXISTS { MATCH (:AzureResource) } AS has_resources`
+
+// HierarchyState implements port.SyncRunRecorder.
+func (s *Store) HierarchyState(ctx context.Context) (model.HierarchyState, error) {
+	sig, found, err := s.hierarchySignature(ctx)
+	if err != nil {
+		return model.HierarchyState{}, err
+	}
+	var has bool
+	err = s.read(ctx, "has resources", hasResourcesQuery, nil, func(rec *neo4jdriver.Record) error {
+		has, _ = mustGet(rec, "has_resources").(bool)
+		return nil
+	})
+	if err != nil {
+		return model.HierarchyState{}, err
+	}
+	return model.HierarchyState{Recorded: sig, Found: found, HasResources: has}, nil
+}
+
+// HierarchyKeys implements port.TreeReader: the keys of the recorded signature.
+func (s *Store) HierarchyKeys(ctx context.Context) (keys []string, found bool, err error) {
+	sig, found, err := s.hierarchySignature(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	return sig.Keys, found, nil
 }
 
 // latestSummaryQuery selects the newest :SyncRun that carries a summary; only runs whose

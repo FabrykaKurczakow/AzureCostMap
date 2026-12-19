@@ -2,6 +2,7 @@ package model
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 100, AvgUtilizationPercentage: 100,
 			Weights: map[string]float64{"/sub/vm-51": 558, "/sub/vm-52": 186}, // 75% / 25%
 		}}
-		res := Amortize(orders, bp, inv("/sub/vm-51", "/sub/vm-52"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/vm-51", "/sub/vm-52"), "EUR", 2)
 
 		if len(res.WasteLines) != 0 {
 			t.Fatalf("expected no waste at 100%% util, got %d waste lines", len(res.WasteLines))
@@ -89,7 +90,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 100, AvgUtilizationPercentage: 99.997,
 			Weights: map[string]float64{"/sub/only": 999970},
 		}}
-		res := Amortize(orders, bp, inv("/sub/only"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/only"), "EUR", 2)
 
 		// (a) the sub-cent waste line IS emitted (the fix).
 		if len(res.WasteLines) != 1 {
@@ -117,7 +118,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 251.40, AvgUtilizationPercentage: 0,
 			Weights: map[string]float64{},
 		}}
-		res := Amortize(orders, bp, inv(), "EUR")
+		res := Amortize(orders, bp, inv(), "EUR", 2)
 
 		if len(res.Lines) != 0 {
 			t.Fatalf("idle order must amortize 0 EUR to consumers, got %d lines", len(res.Lines))
@@ -149,7 +150,7 @@ func TestAmortize(t *testing.T) {
 		if w.CommitmentID != "ord-idle" {
 			t.Errorf("waste line commitment_id = %q, want %q", w.CommitmentID, "ord-idle")
 		}
-		if res.WasteOwners[0].Component != ComponentReservationWaste || res.WasteOwners[0].Type != "synthetic" {
+		if !slices.Equal(res.WasteOwners[0].Hierarchy, []string{GroupShared, BucketReservationWaste}) || res.WasteOwners[0].Type != "synthetic" {
 			t.Errorf("waste owner shape wrong: %+v", res.WasteOwners[0])
 		}
 		// The waste owner MUST carry the order's home subscription so the tree rule
@@ -168,7 +169,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 129.27, AvgUtilizationPercentage: 496.0 / 744.0 * 100,
 			Weights: map[string]float64{"/sub/vm1": 248, "/sub/vm2": 248},
 		}}
-		res := Amortize(orders, bp, inv("/sub/vm1", "/sub/vm2"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/vm1", "/sub/vm2"), "EUR", 2)
 
 		util := 496.0 / 744.0
 		wantUsed := 129.27 * util
@@ -193,7 +194,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 100, AvgUtilizationPercentage: 100,
 			Weights: map[string]float64{"/sub/live": 372, "/sub/ghost": 372},
 		}}
-		res := Amortize(orders, bp, inv("/sub/live"), "EUR") // ghost not in inventory
+		res := Amortize(orders, bp, inv("/sub/live"), "EUR", 2) // ghost not in inventory
 
 		if len(res.Lines) != 1 {
 			t.Fatalf("got %d matched consumer lines, want 1", len(res.Lines))
@@ -243,7 +244,7 @@ func TestAmortize(t *testing.T) {
 			{OrderID: "ordA", SubscriptionID: "s1", SKU: "skuA", Purchase: 300, AvgUtilizationPercentage: 0, Weights: map[string]float64{}},
 			{OrderID: "ordB", SubscriptionID: "s1", SKU: "skuB", Purchase: 100, AvgUtilizationPercentage: 100, Weights: map[string]float64{"/sub/x": 744}},
 		}
-		res := Amortize(orders, bp, inv("/sub/x"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/x"), "EUR", 2)
 
 		// A → 300 waste, 0 to consumers. B → 0 waste, 100 to consumers. A blended
 		// (tenant-average) model would have spread differently; per-order does not.
@@ -267,7 +268,7 @@ func TestAmortize(t *testing.T) {
 			{OrderID: "ordA", SubscriptionID: "s1", SKU: "skuA", Purchase: 60, AvgUtilizationPercentage: 100, Weights: map[string]float64{"/sub/shared": 744}},
 			{OrderID: "ordB", SubscriptionID: "s1", SKU: "skuB", Purchase: 40, AvgUtilizationPercentage: 100, Weights: map[string]float64{"/sub/shared": 744}},
 		}
-		res := Amortize(orders, bp, inv("/sub/shared"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/shared"), "EUR", 2)
 
 		if len(res.Lines) != 1 {
 			t.Fatalf("cross-order same consumer must yield ONE line, got %d", len(res.Lines))
@@ -301,7 +302,7 @@ func TestAmortize(t *testing.T) {
 			Purchase: 0, AvgUtilizationPercentage: 100,
 			Weights: map[string]float64{"/sub/x": 744},
 		}}
-		res := Amortize(orders, bp, inv("/sub/x"), "EUR")
+		res := Amortize(orders, bp, inv("/sub/x"), "EUR", 2)
 
 		if len(res.Lines) != 0 || len(res.WasteLines) != 0 || len(res.UnmatchedLines) != 0 {
 			t.Fatalf("zero-purchase order must emit no lines: %+v", res)
@@ -327,7 +328,7 @@ func TestAmortize_UsesAvgUtilizationNotReservedHoursRatio(t *testing.T) {
 		Purchase: 100, AvgUtilizationPercentage: 60,
 		Weights: map[string]float64{"/sub/c1": 500},
 	}}
-	res := Amortize(orders, bp, inv("/sub/c1"), "EUR")
+	res := Amortize(orders, bp, inv("/sub/c1"), "EUR", 2)
 
 	waste := sumAmount(res.WasteLines)
 	if !approx(waste, 40, cents) {
@@ -387,7 +388,7 @@ func TestAmortize_OverHundredUtilizationClampsNoNegativeWaste(t *testing.T) {
 		Purchase: 100, AvgUtilizationPercentage: 120,
 		Weights: map[string]float64{"/sub/c1": 744},
 	}}
-	res := Amortize(orders, bp, inv("/sub/c1"), "EUR")
+	res := Amortize(orders, bp, inv("/sub/c1"), "EUR", 2)
 
 	// No waste line: clamped util==1 ⇒ waste == 0 (NOT negative).
 	if len(res.WasteLines) != 0 {
@@ -473,7 +474,7 @@ func TestAmortize_ReservationWasteReconcilesToOracleExact(t *testing.T) {
 		},
 	}
 	inventory := inv("/sub/contoso-db", "/sub/r2-consumer")
-	res := Amortize(orders, bp, inventory, "EUR")
+	res := Amortize(orders, bp, inventory, "EUR", 2)
 
 	// (a) Per-order conservation EXACTLY: used + waste == P for every order.
 	var sumPOrder float64

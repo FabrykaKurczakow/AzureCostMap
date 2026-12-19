@@ -213,7 +213,7 @@ func TestIntegration_CostOwnersExcludedFromArchiveAndHealed(t *testing.T) {
 		Name:           "reservations (s1)",
 		Type:           "synthetic",
 		SubscriptionID: "s1",
-		Component:      model.ComponentReservations,
+		Hierarchy:      model.SyntheticHierarchy(2, model.BucketReservations),
 	}
 	key := model.CostLineKey(ownerID, "2026-05", "Purchase", model.CategoryReservation, model.MetricActual, model.PricingUnknown)
 	line := model.CostLineNode{
@@ -299,7 +299,7 @@ func TestIntegration_ArchivedBilledResourceCountedByTreeAndReconciliation(t *tes
 	// amortized lines (P_order is net of refunds), so BOTH views must exclude them:
 	// totals stay 1000.0, not 1000 + 260.70 − 64.85.
 	resvID := model.SyntheticReservationsID("s1")
-	resv := model.ResourceNode{ResourceID: resvID, IDRaw: resvID, Type: "synthetic", SubscriptionID: "s1", Component: model.ComponentReservations}
+	resv := model.ResourceNode{ResourceID: resvID, IDRaw: resvID, Type: "synthetic", SubscriptionID: "s1", Hierarchy: model.SyntheticHierarchy(2, model.BucketReservations)}
 	lines := []model.CostLineNode{line}
 	for charge, amount := range map[string]float64{"Purchase": 260.70, "Refund": -64.85} {
 		lines = append(lines, model.CostLineNode{
@@ -423,7 +423,7 @@ func TestIntegration_ForecastPersistence(t *testing.T) {
 	// Amortized weights by order and environment.
 	owner := func(id, env string) model.ResourceNode {
 		return model.ResourceNode{ResourceID: id, IDRaw: id, Name: id, Type: "synthetic", SubscriptionID: "s1",
-			Solution: model.SolutionShared, Component: "c", Environment: env}
+			Hierarchy: []string{model.GroupShared, "c"}, Environment: env}
 	}
 	line := func(owner, chargeType, metric, rid string, amount float64) model.CostLineNode {
 		return model.CostLineNode{Key: model.CostLineKey(owner, "2026-11", chargeType, model.CategoryReservation, metric, model.PricingReservation),
@@ -509,7 +509,7 @@ func TestIntegration_CostOwnerWithResourceGroupRoutedThroughRG(t *testing.T) {
 		Type:           "cost-only",
 		SubscriptionID: "s1",
 		ResourceGroup:  "rg1",
-		Component:      model.ComponentUnattributed,
+		Hierarchy:      model.SyntheticHierarchy(2, model.BucketUnattributed),
 	}
 	rgKey := model.CostLineKey(rgOwnerID, "2026-05", "Usage", model.CategoryCompute, model.MetricActual, model.PricingUnknown)
 	rgLine := model.CostLineNode{
@@ -530,7 +530,7 @@ func TestIntegration_CostOwnerWithResourceGroupRoutedThroughRG(t *testing.T) {
 		IDRaw:      m365ID,
 		Name:       "Microsoft 365 (tenant-level)",
 		Type:       "synthetic",
-		Component:  model.ComponentM365,
+		Hierarchy:  model.SyntheticHierarchy(2, model.BucketM365),
 	}
 	m365Key := model.CostLineKey(m365ID, "2026-05", "Usage", model.CategoryOther, model.MetricActual, model.PricingUnknown)
 	m365Line := model.CostLineNode{

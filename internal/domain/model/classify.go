@@ -2,46 +2,44 @@ package model
 
 import "strings"
 
-// ClassifyResources sets the Solution, Component, and Environment fields on every
-// ResourceNode (classification runs during inventory sync). The
-// three INDEPENDENT tag values are read from the source-shaped resources by the
-// node's lowercased ARM id (tag keys matched exactly: cm.SolutionTagKey /
-// cm.ComponentTagKey / cm.EnvTagKey), then resolved verbatim by ComponentMap:
-//   - Solution: tag value → 'unknown' (no fallback).
-//   - Component: tag value → component_by_type override (keyed on the ARM type) →
-//     'unassigned'.
-//   - Environment: tag value → 'unknown' (no fallback).
-//
-// After the own-tag pass, managed-RG inheritance fills any node
-// whose Solution/Environment is still 'unknown' from the parent of its managed
-// resource group (inh, built by BuildManagedRGInheritance): a resource in an
-// AKS/Databricks-managed RG cannot carry user tags, so it inherits those two
-// dimensions from the parent that declares the RG. The own tag always wins;
-// component is never inherited. A nil inh disables inheritance.
+// ClassifyResources sets Environment and Hierarchy on every ResourceNode
+// (classification runs during inventory sync). Each node's own tags are found in the
+// source-shaped resources by the node's lowercased ARM id (tag keys matched ignoring
+// case, see tagStringFold) and resolved by Classification.ClassifyNode, with the node's ARM type as the by_type
+// key and inh (built by BuildManagedRGInheritance) as the managed-RG parents. A nil
+// inh disables inheritance.
 //
 // rows is mutated in place and returned for convenience.
-func ClassifyResources(rows []ResourceNode, resources []Resource, cm ComponentMap, inh map[string]ManagedRGParent) []ResourceNode {
-	solByID := make(map[string]string, len(resources))
-	compByID := make(map[string]string, len(resources))
-	envByID := make(map[string]string, len(resources))
+func ClassifyResources(rows []ResourceNode, resources []Resource, c Classification, inh map[string]ManagedRGParent) []ResourceNode {
+	tagsByID := make(map[string]map[string]any, len(resources))
 	for _, r := range resources {
-		if v, ok := tagString(r.Tags, cm.SolutionTagKey); ok {
-			solByID[strings.ToLower(r.IDRaw)] = v
-		}
-		if v, ok := tagString(r.Tags, cm.ComponentTagKey); ok {
-			compByID[strings.ToLower(r.IDRaw)] = v
-		}
-		if v, ok := tagString(r.Tags, cm.EnvTagKey); ok {
-			envByID[strings.ToLower(r.IDRaw)] = v
-		}
+		tagsByID[strings.ToLower(r.IDRaw)] = r.Tags
 	}
 	for i := range rows {
-		rows[i].Solution = cm.ClassifySolution(solByID[rows[i].ResourceID])
-		rows[i].Component = cm.Classify(compByID[rows[i].ResourceID], rows[i].Type)
-		rows[i].Environment = cm.ClassifyEnvironment(envByID[rows[i].ResourceID])
-		ApplyManagedRGInheritance(&rows[i], inh)
+		c.ClassifyNode(&rows[i], tagsByID[rows[i].ResourceID], rows[i].Type, inh)
 	}
 	return rows
+}
+
+// tagStringFold reads a tag value by key, ignoring case (Azure tag names are
+// case-insensitive), coercing the decoded JSON value to a string. When several keys
+// match, the exact-case key wins, else the lexically smallest one, so the choice never
+// depends on map order. A missing key or non-string value reports ok=false. The
+// classification (environment, hierarchy levels, managed-RG parents) reads tags with it.
+func tagStringFold(tags map[string]any, key string) (string, bool) {
+	if _, ok := tags[key]; ok {
+		return tagString(tags, key)
+	}
+	match, found := "", false
+	for k := range tags {
+		if strings.EqualFold(k, key) && (!found || k < match) {
+			match, found = k, true
+		}
+	}
+	if !found {
+		return "", false
+	}
+	return tagString(tags, match)
 }
 
 // tagString reads a tag value by exact key, coercing the decoded JSON value to a

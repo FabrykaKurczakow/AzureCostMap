@@ -149,7 +149,7 @@ func TestSync_CollectsCoveragePerCheck(t *testing.T) {
 			st := &fakeStore{
 				census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 				sumTotal:          100,
-				sumByComponent:    map[string]float64{"contoso-db": 100},
+				sumByKey:          map[string]float64{"contoso-db": 100},
 				amortViewTotal:    100,
 				amortViewCategory: map[string]float64{"storage": 100},
 				amortViewComp:     map[string]float64{"contoso-db": 100},
@@ -201,7 +201,7 @@ func TestSync_RecordRunFailureFailsTheSync(t *testing.T) {
 	st := &fakeStore{
 		census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 		sumTotal:          100,
-		sumByComponent:    map[string]float64{"contoso-db": 100},
+		sumByKey:          map[string]float64{"contoso-db": 100},
 		amortViewTotal:    100,
 		amortViewCategory: map[string]float64{"storage": 100},
 		amortViewComp:     map[string]float64{"contoso-db": 100},

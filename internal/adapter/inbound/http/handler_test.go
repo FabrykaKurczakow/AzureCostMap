@@ -1,9 +1,11 @@
 package http
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"math"
 	"net/http"
@@ -23,16 +25,21 @@ import (
 // fakeReader satisfies the outbound read port the real service depends on.
 var _ port.RecommendationReader = (*fakeReader)(nil)
 
-// fakeTree implements TreeProvider with canned results so the handler is tested in
-// isolation from the service and Neo4j.
+// fakeTree implements TreeProvider and HierarchyProvider with canned results so the
+// handler is tested in isolation from the service and Neo4j.
 type fakeTree struct {
-	node       model.TreeNode
-	components []model.ComponentTotal
-	treeErr    error
-	compErr    error
-	trend      service.CostTrend
-	trendErr   error
-	gotMonth   string
+	node     model.TreeNode
+	groups   []model.GroupTotal
+	treeErr  error
+	groupErr error
+	// keys is what HierarchyKeys returns ([solution component] when nil); keysErr its
+	// error. gotLevel is the level Groups received.
+	keys     []string
+	keysErr  error
+	gotLevel string
+	trend    service.CostTrend
+	trendErr error
+	gotMonth string
 	// newest/newestOK/newestErr are what NewestCompleteMonth returns.
 	newest    string
 	newestOK  bool
@@ -64,9 +71,19 @@ func (f *fakeTree) Tree(_ context.Context, month string, ccy model.Currency) (mo
 	return f.node, f.treeErr
 }
 
-func (f *fakeTree) Components(_ context.Context, month string) ([]model.ComponentTotal, error) {
-	f.gotMonth = month
-	return f.components, f.compErr
+func (f *fakeTree) Groups(_ context.Context, month, level string) (string, []model.GroupTotal, error) {
+	f.gotMonth, f.gotLevel = month, level
+	if level == "" {
+		level = "component"
+	}
+	return level, f.groups, f.groupErr
+}
+
+func (f *fakeTree) HierarchyKeys(_ context.Context) ([]string, error) {
+	if f.keys == nil {
+		return []string{"solution", "component"}, f.keysErr
+	}
+	return f.keys, f.keysErr
 }
 
 func (f *fakeTree) Trend(_ context.Context) (service.CostTrend, error) {
@@ -79,9 +96,9 @@ func cannedTree() model.TreeNode {
 		Children: []model.TreeNode{
 			{Name: "prod", Level: model.LevelEnvironment, Amount: 8607.75, PctOfParent: 100,
 				Children: []model.TreeNode{
-					{Name: "contoso-app", Level: model.LevelSolution, Amount: 8607.75, PctOfParent: 100,
+					{Name: "contoso-app", Level: "solution", Amount: 8607.75, PctOfParent: 100,
 						Children: []model.TreeNode{
-							{Name: "frontend", Level: model.LevelComponent, Amount: 8607.75, PctOfParent: 100,
+							{Name: "frontend", Level: "component", Amount: 8607.75, PctOfParent: 100,
 								Children: []model.TreeNode{
 									{Name: "web1", Level: model.LevelResource, Amount: 8607.75, PctOfParent: 100,
 										Type: "Microsoft.Compute/virtualMachines", ResourceGroup: "rg-web"},
@@ -226,7 +243,7 @@ func TestHandleBudget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewHandler(&fakeTree{}, &fakeRecs{}, &fakeGraph{}, tt.budget, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+			h := NewHandler(&fakeTree{}, &fakeTree{}, &fakeRecs{}, &fakeGraph{}, tt.budget, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/budget", http.NoBody))
 			body := strings.TrimSpace(rec.Body.String())
@@ -244,11 +261,11 @@ func TestHandleBudget(t *testing.T) {
 }
 
 func newTestHandler(f *fakeTree) http.Handler {
-	return NewHandler(f, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+	return NewHandler(f, f, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 }
 
 func newTestHandlerWith(f *fakeTree, r *fakeRecs) http.Handler {
-	return NewHandler(f, r, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+	return NewHandler(f, f, r, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 }
 
 // newUnifiedTestHandler wires the REAL service.RecommendationService.Unified over a
@@ -261,7 +278,7 @@ func newUnifiedTestHandler(
 ) (http.Handler, *fakeReader) {
 	reader := &fakeReader{rollupRows: rows, evaluatedKinds: evaluatedKinds, rollupErr: rollupErr}
 	realSvc := service.NewRecommendationService(reader, reader, zerolog.Nop())
-	return NewHandler(&fakeTree{}, realSvc, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler(), reader
+	return NewHandler(&fakeTree{}, &fakeTree{}, realSvc, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler(), reader
 }
 
 func TestHandleTree_ShapeAndDefaults(t *testing.T) {
@@ -336,7 +353,7 @@ func TestHandler_MonthlessDefault(t *testing.T) {
 		{"lookup fails", "", fakeTree{newestErr: errors.New("neo4j down")}, http.StatusInternalServerError, "", "resolving default month"},
 		{"explicit month skips the lookup", "?month=2026-05", fakeTree{newestErr: errors.New("must not be called")}, http.StatusOK, "2026-05", ""},
 	}
-	for _, path := range []string{"/api/tree", "/api/components"} {
+	for _, path := range []string{"/api/tree", "/api/groups"} {
 		for _, tc := range cases {
 			t.Run(path+" "+tc.name, func(t *testing.T) {
 				f := tc.fake
@@ -506,32 +523,72 @@ func TestHandleTree_ServiceError(t *testing.T) {
 	}
 }
 
-func TestHandleComponents_Ordering(t *testing.T) {
-	f := &fakeTree{components: []model.ComponentTotal{
-		{Component: "reservations", Amount: 2187.40, Pct: 25.4},
-		{Component: "aks-shared", Amount: 2000, Pct: 23.2},
-		{Component: "unassigned", Amount: 1.5, Pct: 0.01},
+func TestHandleGroups_Ordering(t *testing.T) {
+	f := &fakeTree{groups: []model.GroupTotal{
+		{Name: "reservations", Amount: 2187.40, Pct: 25.4},
+		{Name: "aks-shared", Amount: 2000, Pct: 23.2},
+		{Name: "unknown", Amount: 1.5, Pct: 0.01},
 	}}
 	h := newTestHandler(f)
 
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/components?month=2026-05", http.NoBody)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/groups?month=2026-05&level=component", http.NoBody)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
-	var env componentsJSON
-	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
-		t.Fatalf("unmarshal: %v", err)
+	if f.gotLevel != "component" {
+		t.Fatalf("provider got level %q, want component", f.gotLevel)
 	}
-	body := env.Components
-	if env.BillingCurrency != "EUR" || len(body) != 3 {
-		t.Fatalf("got currency %q and %d components, want EUR and 3", env.BillingCurrency, len(body))
+	if want := `{"billing_currency":"EUR","level":"component","groups":[{"name":"reservations","amount":2187.4,"pct":25.4},` +
+		`{"name":"aks-shared","amount":2000,"pct":23.2},{"name":"unknown","amount":1.5,"pct":0.01}]}`; strings.TrimSpace(rec.Body.String()) != want {
+		t.Fatalf("body = %s, want %s", rec.Body.String(), want)
 	}
-	// Handler preserves the service's order (service sorts desc by amount).
-	if body[0].Component != "reservations" || body[2].Component != "unassigned" {
-		t.Fatalf("order = %v", []string{body[0].Component, body[1].Component, body[2].Component})
+}
+
+// TestHandleGroupsAndTree_HierarchyErrors: a bad level request is a 400 with the
+// service's message; a graph without (or with mismatched) recorded keys a 409 with a
+// generic message, the detail (resource id) only in the error-level log; any other
+// failure a generic 500.
+func TestHandleGroupsAndTree_HierarchyErrors(t *testing.T) {
+	cases := []struct {
+		name       string
+		err        error
+		wantStatus int
+		wantError  string
+		wantLog    string // a substring of the error-level log line; "" = not checked
+	}{
+		{"unknown level", service.UnknownLevelError("team", []string{"solution"}), http.StatusBadRequest,
+			`unknown hierarchy level "team" (want one of solution)`, ""},
+		{"no levels", service.ErrNoLevels, http.StatusBadRequest, "no hierarchy levels configured", ""},
+		{"no keys", service.ErrNoHierarchy, http.StatusConflict, "no hierarchy recorded; re-sync", service.ErrNoHierarchy.Error()},
+		{"mismatch", fmt.Errorf("%w: resource /r/x", service.ErrHierarchyMismatch), http.StatusConflict,
+			"hierarchy mismatch: the graph holds data from a different hierarchy; wipe and re-sync", "resource /r/x"},
+		{"other", errors.New("neo4j down"), http.StatusInternalServerError, "", "neo4j down"},
+	}
+	for _, path := range []string{"/api/groups", "/api/tree"} {
+		for _, tc := range cases {
+			t.Run(path+" "+tc.name, func(t *testing.T) {
+				f := &fakeTree{groupErr: tc.err, treeErr: tc.err}
+				var logs bytes.Buffer
+				h := NewHandler(f, f, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.New(&logs)).Handler()
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, path+"?month=2026-05", http.NoBody))
+				if rec.Code != tc.wantStatus {
+					t.Fatalf("status = %d, want %d (body %s)", rec.Code, tc.wantStatus, rec.Body.String())
+				}
+				if tc.wantError != "" && errorBody(t, rec) != tc.wantError {
+					t.Fatalf("error = %q, want %q", errorBody(t, rec), tc.wantError)
+				}
+				if strings.Contains(rec.Body.String(), "/r/x") || strings.Contains(rec.Body.String(), "neo4j down") {
+					t.Fatalf("internal detail leaked: %s", rec.Body.String())
+				}
+				if tc.wantLog != "" && (!strings.Contains(logs.String(), `"level":"error"`) || !strings.Contains(logs.String(), tc.wantLog)) {
+					t.Fatalf("log = %q, want an error-level line containing %q", logs.String(), tc.wantLog)
+				}
+			})
+		}
 	}
 }
 
@@ -615,7 +672,7 @@ func builtUI() fstest.MapFS {
 }
 
 func newUIHandler(assets fstest.MapFS) http.Handler {
-	return NewHandler(&fakeTree{node: cannedTree()}, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, assets, zerolog.Nop()).Handler()
+	return NewHandler(&fakeTree{node: cannedTree()}, &fakeTree{}, &fakeRecs{}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, assets, zerolog.Nop()).Handler()
 }
 
 func serve(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
@@ -1029,9 +1086,9 @@ func TestRecommendations_PerKindSplit(t *testing.T) {
 // 404 with the run-sync message and code no_cost_data; health stays 200.
 func TestMoneyRoutes_NoCurrency404(t *testing.T) {
 	f := &fakeTree{noCurrency: true, newest: "2026-05", newestOK: true}
-	h := NewHandler(f, &fakeRecs{evaluated: true}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
+	h := NewHandler(f, f, &fakeRecs{evaluated: true}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 	for _, path := range []string{
-		"/api/tree", "/api/components", "/api/trend", "/api/budget", "/api/graph?month=2026-05",
+		"/api/tree", "/api/groups", "/api/trend", "/api/budget", "/api/graph?month=2026-05",
 		"/api/recommendations", "/api/recommendations/reservation-gaps", "/api/recommendations/reservation-waste",
 		"/api/recommendations/disk-retier", "/api/recommendations/reservation-resource", "/api/recommendations/unified",
 		"/api/recommendations/export.csv", "/api/changes", "/api/reservations/utilisation",
@@ -1051,7 +1108,7 @@ func TestMoneyRoutes_NoCurrency404(t *testing.T) {
 	}
 	// Any other 404 carries no code.
 	other := httptest.NewRecorder()
-	NewHandler(&fakeTree{}, &fakeRecs{evaluated: true}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler().
+	NewHandler(&fakeTree{}, &fakeTree{}, &fakeRecs{evaluated: true}, &fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler().
 		ServeHTTP(other, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/tree", http.NoBody))
 	if other.Code != http.StatusNotFound || strings.Contains(other.Body.String(), `"code"`) {
 		t.Fatalf("no-month 404 = %d %s, want 404 without a code", other.Code, other.Body.String())
@@ -1619,7 +1676,7 @@ func TestUnified_ForeignAndContextItems(t *testing.T) {
 		unifiedRow(model.KindUnderReserved, "/subscriptions/s1/resourcegroups/rg1/providers/p/r/b", "PLN", "s1", "rg1", 70),
 		unifiedRow(model.KindSavingsPlanContext, "synthetic://savings-plan/s1/Single/dsv5/P1Y", "USD", "s1", "rg1", 999),
 	}, evaluatedKinds: []string{model.KindOrphan}}
-	h := NewHandler(&fakeTree{currency: "USD"}, service.NewRecommendationService(reader, reader, zerolog.Nop()),
+	h := NewHandler(&fakeTree{currency: "USD"}, &fakeTree{}, service.NewRecommendationService(reader, reader, zerolog.Nop()),
 		&fakeGraph{}, &fakeBudget{}, &fakeUtilisation{}, fstest.MapFS{}, zerolog.Nop()).Handler()
 	rec := getRecommendations(t, h, "/api/recommendations/unified")
 	body := decodeUnified(t, rec)

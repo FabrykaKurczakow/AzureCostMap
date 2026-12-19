@@ -29,18 +29,28 @@ const (
 )
 
 // TreeProvider is the inbound port the handler depends on: the application service
-// that derives the cost tree and the flat component totals, and decides the default
-// month. The app's TreeService satisfies it; handler tests substitute a fake.
+// that derives the cost tree and the trend and decides the default month. The app's
+// TreeService satisfies it; handler tests substitute a fake.
 type TreeProvider interface {
-	// NewestCompleteMonth is the month a month-less /api/tree or /api/components
+	// NewestCompleteMonth is the month a month-less /api/tree or /api/groups
 	// answers for; ok=false when no synced month is complete.
 	NewestCompleteMonth(ctx context.Context) (month string, ok bool, err error)
 	// BillingCurrency is the estate's billing currency; found is false before the
 	// first cost month is synced, and every money route then answers 404.
 	BillingCurrency(ctx context.Context) (c model.Currency, found bool, err error)
 	Tree(ctx context.Context, month string, ccy model.Currency) (model.TreeNode, error)
-	Components(ctx context.Context, month string) ([]model.ComponentTotal, error)
 	Trend(ctx context.Context) (service.CostTrend, error)
+}
+
+// HierarchyProvider is the inbound port behind /api/groups and the MCP hierarchy
+// tools: the recorded hierarchy level names and one level's flat totals. The app's
+// TreeService satisfies it; handler tests substitute a fake.
+type HierarchyProvider interface {
+	// Groups returns one hierarchy level's flat totals ("" = the deepest level) and the
+	// level used.
+	Groups(ctx context.Context, month, level string) (string, []model.GroupTotal, error)
+	// HierarchyKeys returns the recorded hierarchy level names, root to leaf.
+	HierarchyKeys(ctx context.Context) ([]string, error)
 }
 
 // RecommendationLister is the inbound port the handler depends on to list
@@ -77,6 +87,7 @@ type BudgetProvider interface {
 // SPA filesystem and a logger; it is safe for concurrent use (no per-request state).
 type Handler struct {
 	tree        TreeProvider
+	hierarchy   HierarchyProvider
 	recs        RecommendationLister
 	graph       GraphProvider
 	budget      BudgetProvider
@@ -85,11 +96,12 @@ type Handler struct {
 	logger      zerolog.Logger
 }
 
-// NewHandler builds a Handler from the tree provider, the recommendation lister, the
-// graph provider, the budget provider, the reservation-utilisation provider, the built
-// SPA filesystem (index.html plus assets/; may be empty) and a logger.
-func NewHandler(tree TreeProvider, recs RecommendationLister, graph GraphProvider, budget BudgetProvider, utilisation UtilisationProvider, assets fs.FS, logger zerolog.Logger) *Handler {
-	return &Handler{tree: tree, recs: recs, graph: graph, budget: budget, utilisation: utilisation, assets: assets, logger: logger}
+// NewHandler builds a Handler from the tree provider, the hierarchy provider, the
+// recommendation lister, the graph provider, the budget provider, the
+// reservation-utilisation provider, the built SPA filesystem (index.html plus assets/;
+// may be empty) and a logger.
+func NewHandler(tree TreeProvider, hierarchy HierarchyProvider, recs RecommendationLister, graph GraphProvider, budget BudgetProvider, utilisation UtilisationProvider, assets fs.FS, logger zerolog.Logger) *Handler {
+	return &Handler{tree: tree, hierarchy: hierarchy, recs: recs, graph: graph, budget: budget, utilisation: utilisation, assets: assets, logger: logger}
 }
 
 // treeRootJSON is the /api/tree body: the root tree node with the estate's billing
@@ -99,10 +111,11 @@ type treeRootJSON struct {
 	treeJSON
 }
 
-// componentsJSON is the /api/components body.
-type componentsJSON struct {
-	BillingCurrency string          `json:"billing_currency"`
-	Components      []componentJSON `json:"components"`
+// groupsJSON is the /api/groups body: one hierarchy level's flat totals.
+type groupsJSON struct {
+	BillingCurrency string      `json:"billing_currency"`
+	Level           string      `json:"level"`
+	Groups          []groupJSON `json:"groups"`
 }
 
 // trendJSON is the /api/trend body.
@@ -149,11 +162,11 @@ type treeJSON struct {
 	Children      []treeJSON `json:"children,omitempty"`
 }
 
-// componentJSON is one row of the flat /api/components response.
-type componentJSON struct {
-	Component string  `json:"component"`
-	Amount    float64 `json:"amount"`
-	Pct       float64 `json:"pct"`
+// groupJSON is one row of the flat /api/groups response.
+type groupJSON struct {
+	Name   string  `json:"name"`
+	Amount float64 `json:"amount"`
+	Pct    float64 `json:"pct"`
 }
 
 // recommendationsEnvelope is the PINNED served recommendations contract served by
@@ -303,7 +316,7 @@ const codeNoCostData = "no_cost_data"
 func (h *Handler) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/tree", h.handleTree)
-	mux.HandleFunc("GET /api/components", h.handleComponents)
+	mux.HandleFunc("GET /api/groups", h.handleGroups)
 	mux.HandleFunc("GET /api/trend", h.handleTrend)
 	mux.HandleFunc("GET /api/budget", h.handleBudget)
 	mux.HandleFunc("GET /api/recommendations", h.handleRecommendations)
@@ -412,15 +425,18 @@ func (h *Handler) handleTree(w http.ResponseWriter, r *http.Request) {
 	}
 	node, err := h.tree.Tree(r.Context(), month, ccy)
 	if err != nil {
-		h.writeError(w, http.StatusInternalServerError, "computing tree", err)
+		rerr := hierarchyError("computing tree", err)
+		h.writeError(w, rerr.status, rerr.msg, rerr.cause)
 		return
 	}
 	h.writeJSON(w, http.StatusOK, treeRootJSON{BillingCurrency: string(ccy), treeJSON: toTreeJSON(node)})
 }
 
-// handleComponents serves GET /api/components?month=YYYY-MM as the flat,
-// amount-desc component totals with the billing currency.
-func (h *Handler) handleComponents(w http.ResponseWriter, r *http.Request) {
+// handleGroups serves GET /api/groups?month=YYYY-MM&level=<tag> as one hierarchy
+// level's flat, amount-desc totals with the billing currency and the level used. A
+// missing level means the deepest one; an unknown level, or a hierarchy with no levels,
+// is a 400.
+func (h *Handler) handleGroups(w http.ResponseWriter, r *http.Request) {
 	month, ok := h.resolveMonth(w, r)
 	if !ok {
 		return
@@ -429,21 +445,47 @@ func (h *Handler) handleComponents(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	totals, err := h.tree.Components(r.Context(), month)
+	level, totals, err := h.hierarchy.Groups(r.Context(), month, r.URL.Query().Get("level"))
 	if err != nil {
-		h.writeError(w, http.StatusInternalServerError, "computing components", err)
+		rerr := hierarchyError("computing groups", err)
+		h.writeError(w, rerr.status, rerr.msg, rerr.cause)
 		return
 	}
-	h.writeJSON(w, http.StatusOK, toComponentsJSON(totals, ccy))
+	h.writeJSON(w, http.StatusOK, toGroupsJSON(level, totals, ccy))
 }
 
-// toComponentsJSON maps component totals to the /api/components wire shape.
-func toComponentsJSON(totals []model.ComponentTotal, ccy model.Currency) componentsJSON {
-	out := make([]componentJSON, 0, len(totals))
+// toGroupsJSON maps group totals to the /api/groups wire shape.
+func toGroupsJSON(level string, totals []model.GroupTotal, ccy model.Currency) groupsJSON {
+	out := make([]groupJSON, 0, len(totals))
 	for _, t := range totals {
-		out = append(out, componentJSON{Component: t.Component, Amount: t.Amount, Pct: t.Pct})
+		out = append(out, groupJSON{Name: t.Name, Amount: t.Amount, Pct: t.Pct})
 	}
-	return componentsJSON{BillingCurrency: string(ccy), Components: out}
+	return groupsJSON{BillingCurrency: string(ccy), Level: level, Groups: out}
+}
+
+// Client-safe 409 messages for a graph whose hierarchy cannot be served. The detail
+// (the resource id, the stored values and the recorded keys) is only logged.
+const (
+	noHierarchyMsg       = "no hierarchy recorded; re-sync"
+	hierarchyMismatchMsg = "hierarchy mismatch: the graph holds data from a different hierarchy; wipe and re-sync"
+)
+
+// hierarchyError maps a tree/groups service error to a request error. A bad level
+// request is a 400 with the service text (it names the level and the valid ones); a
+// graph without recorded keys, or with a stored hierarchy that does not match them, is
+// a 409 with a generic message naming the fix; anything else is a 500 with the generic
+// msg. The full error is the cause, which writeError and toolFail log.
+func hierarchyError(msg string, err error) *requestError {
+	switch {
+	case errors.Is(err, service.ErrNoLevels), errors.Is(err, service.ErrUnknownLevel):
+		return &requestError{http.StatusBadRequest, err.Error(), err}
+	case errors.Is(err, service.ErrNoHierarchy):
+		return &requestError{http.StatusConflict, noHierarchyMsg, err}
+	case errors.Is(err, service.ErrHierarchyMismatch):
+		return &requestError{http.StatusConflict, hierarchyMismatchMsg, err}
+	default:
+		return &requestError{http.StatusInternalServerError, msg, err}
+	}
 }
 
 // handleTrend serves GET /api/trend: per-environment amortized cost for every synced
@@ -871,10 +913,10 @@ func (h *Handler) writeJSON(w http.ResponseWriter, status int, v any) {
 
 // writeError logs the internal cause and returns the client-safe envelope. The
 // public message never leaks the wrapped error's internals; the cause is logged at
-// the level the status implies. A 404 caused by model.ErrNoCurrency (pickCurrency:
-// nothing synced yet) carries code codeNoCostData.
+// the level the status implies (logAtError). A 404 caused by model.ErrNoCurrency
+// (pickCurrency: nothing synced yet) carries code codeNoCostData.
 func (h *Handler) writeError(w http.ResponseWriter, status int, msg string, cause error) {
-	if status >= http.StatusInternalServerError {
+	if logAtError(status) {
 		h.logger.Error().Err(cause).Int("status", status).Msg(msg)
 	} else {
 		h.logger.Warn().Err(cause).Int("status", status).Msg(msg)
@@ -884,4 +926,11 @@ func (h *Handler) writeError(w http.ResponseWriter, status int, msg string, caus
 		body.Code = codeNoCostData
 	}
 	h.writeJSON(w, status, body)
+}
+
+// logAtError reports whether a request error's cause is logged at error level: a 5xx,
+// or a 409 (the graph's hierarchy cannot be served until an operator re-syncs; the
+// body is generic, so the log carries the detail). Other 4xx log at warn.
+func logAtError(status int) bool {
+	return status >= http.StatusInternalServerError || status == http.StatusConflict
 }

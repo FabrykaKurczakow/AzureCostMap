@@ -1,16 +1,30 @@
 package model
 
-// Tree level constants name the rollup tiers of the cost tree, root to leaf:
-// tenant → environment → solution → component → resource → category → meter.
+// Tree level constants name the fixed rollup tiers of the cost tree, root to leaf:
+// tenant → environment → <hierarchy levels> → resource → category → meter. A
+// hierarchy node's TreeNode.Level is its configured tag key (Classification.Keys), so a
+// tag may not be one of these names.
 const (
 	LevelTenant      = "tenant"
 	LevelEnvironment = "environment"
-	LevelSolution    = "solution"
-	LevelComponent   = "component"
 	LevelResource    = "resource"
 	LevelCategory    = "category"
 	LevelMeter       = "meter"
 )
+
+// FixedLevels returns the fixed tree level names, root to leaf.
+func FixedLevels() []string {
+	return []string{LevelTenant, LevelEnvironment, LevelResource, LevelCategory, LevelMeter}
+}
+
+// TreeTiers returns every tier of a tree with the given hierarchy keys, root to leaf:
+// tenant, environment, keys…, resource, category, meter.
+func TreeTiers(keys []string) []string {
+	out := make([]string, 0, len(keys)+5)
+	out = append(out, LevelTenant, LevelEnvironment)
+	out = append(out, keys...)
+	return append(out, LevelResource, LevelCategory, LevelMeter)
+}
 
 // Meter-node kinds (TreeNode.Kind on LevelMeter nodes).
 const (
@@ -43,27 +57,14 @@ const TenantName = "Tenant"
 // silently folded into another env.
 const EnvironmentUnknown = "unknown"
 
-// SolutionUnknown is the fail-loud solution bucket for a resource whose solution tag
-// is missing. It surfaces as a real node rather than being silently folded
-// into another solution.
-const SolutionUnknown = "unknown"
-
-// SolutionShared is the solution assigned to cost-conservation synthetic owners
-// (reservations, unattributed, m365, reservation-waste, reservation-unmatched). They
-// are accounting buckets, not tagged resources, so they group under 'shared' and
-// stay out of the real-resource 'unknown' solution bucket.
-const SolutionShared = "shared"
-
 // CostRollupRow is one aggregated row from the graph: a resource's amount for one cost
 // category in a billing period, together with the keys the service needs to rebuild
 // the tree. SubscriptionName is the :Subscription node's name (empty for the
 // tenant-level m365 synthetic, which has no Subscription parent); it is the
-// subscription identity only — it is NO LONGER the env source. Component is the
-// resource's stored component. Solution is the resource's stored solution (a
-// solution tag value or 'unknown'); the service uses it as the solution tree tier
-// (it is no longer derived from the component). Environment is the resource's stored
-// environment (an env tag value or 'unknown'); the service uses it as the
-// env tree tier (it is no longer derived from the subscription).
+// subscription identity only, not the env source. Hierarchy is the resource's stored
+// hierarchy values, root to leaf (empty when none is stored); the tree service checks
+// its length against the recorded hierarchy keys. Environment is the resource's stored
+// environment (an env tag value or 'unknown'); the service uses it as the env tree tier.
 // ResourceGroup is the resource's stored resource group (empty for RG-less /
 // subscription-scoped resources and the m365 synthetic). Category is the coarse cost
 // category (compute|storage|operations|network|other|reservation) — the tier under a
@@ -74,8 +75,7 @@ const SolutionShared = "shared"
 type CostRollupRow struct {
 	SubscriptionName string
 	SubscriptionID   string
-	Component        string
-	Solution         string
+	Hierarchy        []string
 	Environment      string
 	ResourceID       string
 	ResourceName     string
@@ -144,10 +144,10 @@ type TreeNode struct {
 	Children      []TreeNode
 }
 
-// ComponentTotal is one component's flat amount total and its percentage of the grand
-// total, used by the /api/components view.
-type ComponentTotal struct {
-	Component string
-	Amount    float64
-	Pct       float64
+// GroupTotal is one group's flat amount total at one hierarchy level and its
+// percentage of the grand total, used by the /api/groups view.
+type GroupTotal struct {
+	Name   string
+	Amount float64
+	Pct    float64
 }

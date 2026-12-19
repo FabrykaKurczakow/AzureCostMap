@@ -57,18 +57,22 @@ func (s *ExportService) ExportFOCUS(ctx context.Context, month string, w port.FO
 		return fmt.Errorf("refusing to export %s: no billing currency recorded: run sync --month YYYY-MM: %w", month, model.ErrNoCurrency)
 	}
 
+	keys, err := s.months.HierarchyKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("refusing to export %s: %w", month, err)
+	}
 	in, err := s.reader.CostExportRows(ctx, month)
 	if err != nil {
 		return fmt.Errorf("reading cost lines for %s: %w", month, err)
 	}
-	rows, err := mapFOCUSRows(month, in, ccy)
+	rows, err := mapFOCUSRows(month, in, ccy, keys)
 	if err != nil {
 		return fmt.Errorf("mapping %s: %w", month, err)
 	}
 	if err := s.selfCheck(ctx, month, rows, ccy); err != nil {
 		return err
 	}
-	if err := w.WriteFOCUS(ctx, rows); err != nil {
+	if err := w.WriteFOCUS(ctx, keys, rows); err != nil {
 		return fmt.Errorf("writing export of %s: %w", month, err)
 	}
 	return nil
@@ -286,7 +290,9 @@ const reservationOrderType = "microsoft.capacity/reservationorders"
 // mapFOCUSRows maps every cost line of month to one FOCUS row, in input order. Any
 // value outside the verified mapping, or a line not in ccy (the estate's billing
 // currency), fails the whole export with an error naming the value and the line key.
-func mapFOCUSRows(month string, in []model.CostExportRow, ccy model.Currency) ([]model.FOCUSRow, error) {
+// A line whose owner's hierarchy does not have one value per key in keys fails with
+// ErrHierarchyMismatch, naming the owner: it is never padded or truncated.
+func mapFOCUSRows(month string, in []model.CostExportRow, ccy model.Currency, keys []string) ([]model.FOCUSRow, error) {
 	start, err := time.Parse("2006-01", month)
 	if err != nil {
 		return nil, fmt.Errorf("parsing month %q (want YYYY-MM): %w", month, err)
@@ -295,6 +301,10 @@ func mapFOCUSRows(month string, in []model.CostExportRow, ccy model.Currency) ([
 
 	out := make([]model.FOCUSRow, 0, len(in))
 	for _, r := range in {
+		if len(r.Hierarchy) != len(keys) {
+			return nil, fmt.Errorf("cost line %s: %w: resource %s has hierarchy %q, the recorded keys are %q; wipe the graph and re-sync every month",
+				r.Key, ErrHierarchyMismatch, r.OwnerID, r.Hierarchy, keys)
+		}
 		row, err := mapFOCUSRow(r, start, end, ccy)
 		if err != nil {
 			return nil, fmt.Errorf("cost line %s: %w", r.Key, err)
@@ -346,8 +356,7 @@ func mapFOCUSRow(r model.CostExportRow, start, end time.Time, ccy model.Currency
 		HostProviderName:    providerName,
 		ServiceProviderName: providerName,
 		Environment:         r.Environment,
-		Solution:            r.Solution,
-		Component:           r.Component,
+		Hierarchy:           r.Hierarchy,
 	}
 	switch r.Metric {
 	case model.MetricActual:

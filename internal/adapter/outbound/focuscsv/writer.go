@@ -35,16 +35,17 @@ func New(out string, stdout io.Writer) *Writer {
 	return &Writer{out: out, stdout: stdout}
 }
 
-// WriteFOCUS encodes the header (model.FOCUSColumns) and every row into memory,
-// then delivers the bytes. With an out path it writes a temp file in the same
+// WriteFOCUS encodes the header (model.FOCUSColumns(keys)) and every row into
+// memory, then delivers the bytes. With an out path it writes a temp file in the same
 // directory and renames it into place, so out is either the complete export or
 // unchanged. Amounts are written at full float precision and times as RFC3339
-// UTC. The free-text columns (ResourceName, SubAccountName, Tags, x_Environment,
-// x_Solution, x_Component) are escaped against spreadsheet formula injection
-// (see textCell); every other column is written as stored.
-func (w *Writer) WriteFOCUS(_ context.Context, rows []model.FOCUSRow) error {
+// UTC. The free-text columns (ResourceName, SubAccountName, Tags, x_Environment and
+// one x_<level> column per hierarchy key) are escaped against spreadsheet formula
+// injection (see textCell); every other column is written as stored. A row whose
+// Hierarchy does not have one value per key fails the write.
+func (w *Writer) WriteFOCUS(_ context.Context, keys []string, rows []model.FOCUSRow) error {
 	var buf bytes.Buffer
-	if err := encode(&buf, rows); err != nil {
+	if err := encode(&buf, keys, rows); err != nil {
 		return err
 	}
 	if w.out == "" {
@@ -60,12 +61,16 @@ func (w *Writer) WriteFOCUS(_ context.Context, rows []model.FOCUSRow) error {
 }
 
 // encode writes the header and rows as CSV to dst.
-func encode(dst io.Writer, rows []model.FOCUSRow) error {
+func encode(dst io.Writer, keys []string, rows []model.FOCUSRow) error {
 	cw := csv.NewWriter(dst)
-	if err := cw.Write(model.FOCUSColumns()); err != nil {
+	if err := cw.Write(model.FOCUSColumns(keys)); err != nil {
 		return fmt.Errorf("writing header: %w", err)
 	}
 	for i := range rows {
+		if len(rows[i].Hierarchy) != len(keys) {
+			return fmt.Errorf("cost line %s: hierarchy %q has %d values, want one per key %q",
+				rows[i].Key, rows[i].Hierarchy, len(rows[i].Hierarchy), keys)
+		}
 		rec, err := record(&rows[i])
 		if err != nil {
 			return fmt.Errorf("cost line %s: %w", rows[i].Key, err)
@@ -91,7 +96,7 @@ func record(r *model.FOCUSRow) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("EffectiveCost: %w", err)
 	}
-	return []string{
+	rec := []string{
 		timestamp(r.BillingPeriodStart),
 		timestamp(r.BillingPeriodEnd),
 		timestamp(r.ChargePeriodStart),
@@ -120,9 +125,11 @@ func record(r *model.FOCUSRow) ([]string, error) {
 		r.SubAccountType,
 		textCell(r.Tags),
 		textCell(r.Environment),
-		textCell(r.Solution),
-		textCell(r.Component),
-	}, nil
+	}
+	for _, v := range r.Hierarchy {
+		rec = append(rec, textCell(v))
+	}
+	return rec, nil
 }
 
 // textCell prefixes a free-text value with a single quote when it starts with a

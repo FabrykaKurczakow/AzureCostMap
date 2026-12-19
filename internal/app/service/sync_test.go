@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -134,7 +135,7 @@ type fakeStore struct {
 	replacedSynth  []model.ResourceNode
 	replaceCostErr error // what ReplaceCostLines returns
 	sumTotal       float64
-	sumByComponent map[string]float64
+	sumByKey       map[string]float64
 
 	liveIDs           map[string]struct{}
 	amortizedPeriod   string
@@ -164,6 +165,12 @@ type fakeStore struct {
 	recordedRuns     []model.SyncRun
 	recordedCoverage []model.Coverage
 	recordRunErr     error
+	// storedSig, when non-nil, is the recorded hierarchy signature; RecordHierarchy
+	// sets it, like the neo4j store. legacyResources makes HierarchyState report
+	// resources already in the graph (one built before signatures were recorded).
+	storedSig       *model.HierarchySignature
+	legacyResources bool
+	recordedHier    int // RecordHierarchy calls
 	// changes is what UpsertRecommendations returns; prevRun what
 	// PreviousRun returns; recordedSummary the summary RecordRun last received.
 	changes         model.ChangeSet
@@ -340,8 +347,8 @@ func (f *fakeStore) ReplaceCostLines(_ context.Context, billingPeriod string, sy
 	return f.replaceCostErr
 }
 
-func (f *fakeStore) SumCost(_ context.Context, _ string) (total float64, byComponent map[string]float64, err error) {
-	return f.sumTotal, f.sumByComponent, nil
+func (f *fakeStore) SumCost(_ context.Context, _ string) (total float64, byKey map[string]float64, err error) {
+	return f.sumTotal, f.sumByKey, nil
 }
 
 func (f *fakeStore) LiveResourceIDs(_ context.Context) (map[string]struct{}, error) {
@@ -355,7 +362,7 @@ func (f *fakeStore) WriteAmortization(_ context.Context, billingPeriod string, o
 	return nil
 }
 
-func (f *fakeStore) SumAmortizedView(_ context.Context, _ string) (total float64, byCategory, byComponent map[string]float64, err error) {
+func (f *fakeStore) SumAmortizedView(_ context.Context, _ string) (total float64, byCategory, byKey map[string]float64, err error) {
 	return f.amortViewTotal, f.amortViewCategory, f.amortViewComp, nil
 }
 
@@ -440,6 +447,23 @@ func (f *fakeStore) upsertTracked(recs []model.Recommendation, run model.SyncRun
 		}
 	}
 	return cs
+}
+
+// HierarchyState implements port.SyncRunRecorder: storedSig when set; resources exist
+// when legacyResources is set or a sync upserted any.
+func (f *fakeStore) HierarchyState(_ context.Context) (model.HierarchyState, error) {
+	st := model.HierarchyState{HasResources: f.legacyResources || len(f.resources) > 0}
+	if f.storedSig != nil {
+		st.Recorded, st.Found = *f.storedSig, true
+	}
+	return st, nil
+}
+
+// RecordHierarchy implements port.SyncRunRecorder.
+func (f *fakeStore) RecordHierarchy(_ context.Context, _ string, sig model.HierarchySignature) error {
+	f.storedSig = &sig
+	f.recordedHier++
+	return nil
 }
 
 // PreviousRun implements port.SyncRunRecorder.
@@ -606,6 +630,155 @@ func TestSync_ReconcileSkippedOnZeroResources(t *testing.T) {
 	}
 }
 
+// TestSync_HierarchyGuard: a recorded signature that differs in any way from the
+// config (keys or env_tag_key), or a graph holding resources with no recorded
+// signature, fails the sync before any write. A matching signature passes; a fresh
+// graph passes and records the config's signature before writing.
+func TestSync_HierarchyGuard(t *testing.T) {
+	t.Parallel()
+
+	cfg := costConfig()
+	cfg.Month = ""
+	sig := func(env string, keys ...string) *model.HierarchySignature {
+		return &model.HierarchySignature{EnvTagKey: env, Keys: append([]string{}, keys...)}
+	}
+	tests := []struct {
+		name     string
+		stored   *model.HierarchySignature
+		legacy   bool
+		cfgKeys  []model.HierarchyLevel
+		wantErr  []string // substrings; nil = the sync passes
+		wantRecs int      // RecordHierarchy calls on a pass
+	}{
+		{"fresh graph records", nil, false, cfg.Classification.Levels, nil, 1},
+		{"same signature", sig("environment", "solution", "component"), true, cfg.Classification.Levels, nil, 0},
+		{"zero levels both", sig("environment"), false, nil, nil, 0},
+		{"reordered", sig("environment", "component", "solution"), false, cfg.Classification.Levels,
+			[]string{"hierarchy changed: graph has [component solution], config has [solution component]", "wipe"}, 0},
+		{"renamed", sig("environment", "solution", "team"), false, cfg.Classification.Levels, []string{"hierarchy changed", "wipe"}, 0},
+		{"level added", sig("environment", "solution"), false, cfg.Classification.Levels, []string{"hierarchy changed", "wipe"}, 0},
+		{"zero levels vs two", sig("environment"), false, cfg.Classification.Levels, []string{"hierarchy changed", "wipe"}, 0},
+		{"env_tag_key changed", sig("env", "solution", "component"), false, cfg.Classification.Levels,
+			[]string{`hierarchy changed: graph has env_tag_key "env", config has "environment"`, "wipe"}, 0},
+		{"resources without a signature", nil, true, cfg.Classification.Levels,
+			[]string{"graph was built without a recorded hierarchy; wipe and re-sync"}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			c := cfg
+			c.Classification.Levels = tt.cfgKeys
+			st := &fakeStore{storedSig: tt.stored, legacyResources: tt.legacy}
+			az := &fakeAzure{resources: sampleResources(), containers: sampleContainers(), subs: subs("s1")}
+			svc := NewSyncService(az, &fakeCost{}, &fakeReservation{}, &fakeReservationRecs{}, &fakeBenefitRecs{}, &fakeAdvisorRecs{}, &fakeCatalog{}, nil, nil, nil, st, &fakeFindingContext{}, st, st, c, zerolog.Nop())
+
+			_, err := svc.Sync(context.Background())
+			if tt.wantErr == nil {
+				if err != nil {
+					t.Fatalf("Sync: %v", err)
+				}
+				if st.recordedHier != tt.wantRecs || st.storedSig == nil || !st.storedSig.Equal(c.Classification.Signature()) {
+					t.Fatalf("recorded %d times, signature %+v; want %d and %+v", st.recordedHier, st.storedSig, tt.wantRecs, c.Classification.Signature())
+				}
+				return
+			}
+			for _, want := range tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), want) {
+					t.Fatalf("err = %v, want it to contain %q", err, want)
+				}
+			}
+			if st.tenant != nil || len(st.resources) != 0 || len(st.calls) != 0 || len(st.recordedRuns) != 0 || st.recordedHier != 0 {
+				t.Fatalf("nothing may be written after the guard fails: tenant=%v resources=%d calls=%v runs=%d hierarchy=%d",
+					st.tenant, len(st.resources), st.calls, len(st.recordedRuns), st.recordedHier)
+			}
+		})
+	}
+}
+
+// TestSync_HierarchyGuardAfterFailedFirstSync: a first sync that fails after writing
+// resources has already recorded its signature, so a rerun with the same config passes
+// and one with another config is refused.
+func TestSync_HierarchyGuardAfterFailedFirstSync(t *testing.T) {
+	t.Parallel()
+
+	cfg := costConfig()
+	cfg.Month = ""
+	st := &fakeStore{upsertResErr: errors.New("boom")}
+	newSvc := func(c SyncConfig) *SyncService {
+		az := &fakeAzure{resources: sampleResources(), containers: sampleContainers(), subs: subs("s1")}
+		return NewSyncService(az, &fakeCost{}, &fakeReservation{}, &fakeReservationRecs{}, &fakeBenefitRecs{}, &fakeAdvisorRecs{}, &fakeCatalog{}, nil, nil, nil, st, &fakeFindingContext{}, st, st, c, zerolog.Nop())
+	}
+
+	if _, err := newSvc(cfg).Sync(context.Background()); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("first sync err = %v, want the upsert failure", err)
+	}
+	if len(st.resources) == 0 || st.storedSig == nil {
+		t.Fatalf("first sync left resources=%d signature=%v, want both written", len(st.resources), st.storedSig)
+	}
+
+	other := cfg
+	other.Classification.Levels = []model.HierarchyLevel{{Tag: "team"}}
+	if _, err := newSvc(other).Sync(context.Background()); err == nil || !strings.Contains(err.Error(), "hierarchy changed") {
+		t.Fatalf("rerun with another config err = %v, want hierarchy changed", err)
+	}
+
+	st.upsertResErr = nil
+	if _, err := newSvc(cfg).Sync(context.Background()); err != nil {
+		t.Fatalf("rerun with the same config: %v", err)
+	}
+	if st.recordedHier != 1 {
+		t.Fatalf("RecordHierarchy called %d times, want once (on the first sync)", st.recordedHier)
+	}
+}
+
+// TestLogUnknownLevels: one WARN per level with unknown resources, none for a level
+// with no unknowns. The level's tag is in the dimension field, so zerolog's own level
+// key stays "warn".
+func TestLogUnknownLevels(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	rows := []model.ResourceNode{
+		{Hierarchy: []string{"shop", model.GroupUnknown}},
+		{Hierarchy: []string{"shop", model.GroupUnknown}},
+		{Hierarchy: []string{"shop", "web"}},
+		{Hierarchy: []string{"shop", "db"}},
+	}
+	logUnknownLevels(zerolog.New(&buf), []string{"solution", "component"}, rows)
+	out := buf.String()
+	if strings.Count(out, "\n") != 1 || !strings.Contains(out, "level=component unknown=2 of 4 resources (50.0%)") {
+		t.Fatalf("log = %q, want exactly one WARN for component at 2 of 4", out)
+	}
+	var line map[string]any
+	if err := json.Unmarshal([]byte(out), &line); err != nil {
+		t.Fatalf("decoding log line: %v", err)
+	}
+	if line["level"] != "warn" || line["dimension"] != "component" {
+		t.Fatalf("level=%v dimension=%v, want warn and component", line["level"], line["dimension"])
+	}
+}
+
+// TestReconcileCost_LogsDimension: the breakdown lines carry the deepest level's tag in
+// the dimension field, so zerolog's own level key stays "info".
+func TestReconcileCost_LogsDimension(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	st := &fakeStore{sumTotal: 10, sumByKey: map[string]float64{"web": 10}}
+	svc := &SyncService{store: st, cfg: costConfig()}
+	if err := svc.reconcileCost(context.Background(), "2026-05", 10, "EUR", zerolog.New(&buf)); err != nil {
+		t.Fatalf("reconcileCost: %v", err)
+	}
+	first, _, _ := strings.Cut(buf.String(), "\n")
+	var line map[string]any
+	if err := json.Unmarshal([]byte(first), &line); err != nil {
+		t.Fatalf("decoding log line %q: %v", first, err)
+	}
+	if line["level"] != "info" || line["dimension"] != "component" || line["key"] != "web" {
+		t.Fatalf("breakdown line = %v, want level info, dimension component, key web", line)
+	}
+}
+
 func TestSync_FetchErrorAborts(t *testing.T) {
 	t.Parallel()
 
@@ -650,11 +823,12 @@ func juneClock() time.Time { return time.Date(2026, 6, 10, 8, 0, 0, 0, time.UTC)
 func costConfig() SyncConfig {
 	cfg := testConfig()
 	cfg.Month = "2026-05"
-	cfg.ComponentMap = model.ComponentMap{
-		SolutionTagKey:  "solution",
-		ComponentTagKey: "component",
-		EnvTagKey:       "environment",
-		ComponentByType: map[string]string{"microsoft.compute/disks": "storage"},
+	cfg.Classification = model.Classification{
+		EnvTagKey: "environment",
+		Levels: []model.HierarchyLevel{
+			{Tag: "solution", InheritFromManagedRG: true},
+			{Tag: "component", ByType: map[string]string{"microsoft.compute/disks": "storage"}},
+		},
 	}
 	return cfg
 }
@@ -663,9 +837,9 @@ func TestSync_CostIngestReconcilesWithinTolerance(t *testing.T) {
 	t.Parallel()
 
 	st := &fakeStore{
-		census:         model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 2, LiveResources: 2, LiveResourceGroups: 1},
-		sumTotal:       8607.75,
-		sumByComponent: map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
+		census:   model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 2, LiveResources: 2, LiveResourceGroups: 1},
+		sumTotal: 8607.75,
+		sumByKey: map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
 		// Amortized view: the reservation Purchase (2187.40) becomes full waste in
 		// the empty-usage case, so the amortized-view total still equals the
 		// actual total (usage 6420.35 + waste 2187.40).
@@ -913,7 +1087,7 @@ func TestSync_RecommendationFetchFailure_DoesNotStalePriorFindings(t *testing.T)
 			st := &fakeStore{
 				census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 2, LiveResources: 2, LiveResourceGroups: 1},
 				sumTotal:          8607.75,
-				sumByComponent:    map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
+				sumByKey:          map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
 				amortViewTotal:    8607.75,
 				amortViewCategory: map[string]float64{"reservation": 2187.40, "storage": 6420.35},
 				amortViewComp:     map[string]float64{"reservation-waste": 2187.40, "contoso-db": 6420.35},
@@ -971,9 +1145,9 @@ func TestSync_CostReconcileFailsLoudWhenOff(t *testing.T) {
 	t.Parallel()
 
 	st := &fakeStore{
-		census:         model.Census{Tenants: 1, Subscriptions: 1, Resources: 2, LiveResources: 2},
-		sumTotal:       9000.00, // stored total drifts from fetched (a dropped/double row)
-		sumByComponent: map[string]float64{"contoso-db": 9000.00},
+		census:   model.Census{Tenants: 1, Subscriptions: 1, Resources: 2, LiveResources: 2},
+		sumTotal: 9000.00, // stored total drifts from fetched (a dropped/double row)
+		sumByKey: map[string]float64{"contoso-db": 9000.00},
 	}
 	costRows := []model.CostRow{
 		{ResourceID: "/subscriptions/s1/resourceGroups/rg1/providers/p/r/a", SubscriptionID: "s1", ChargeType: "Usage", Amount: 12000.00, Currency: "EUR"},
@@ -1135,7 +1309,7 @@ func TestSync_RecommendationChecksOnlyForNewestCompleteMonth(t *testing.T) {
 			st := &fakeStore{
 				census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 2, LiveResources: 2, LiveResourceGroups: 1},
 				sumTotal:          100,
-				sumByComponent:    map[string]float64{"contoso-db": 100},
+				sumByKey:          map[string]float64{"contoso-db": 100},
 				amortViewTotal:    100,
 				amortViewCategory: map[string]float64{"storage": 100},
 				amortViewComp:     map[string]float64{"contoso-db": 100},
@@ -1373,7 +1547,7 @@ func TestSync_WiresDiskMetricsIntoPipeline(t *testing.T) {
 	st := &fakeStore{
 		census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 		sumTotal:          8607.75,
-		sumByComponent:    map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
+		sumByKey:          map[string]float64{"contoso-db": 6420.35, "reservations": 2187.40},
 		amortViewTotal:    8607.75,
 		amortViewCategory: map[string]float64{"reservation": 2187.40, "storage": 6420.35},
 		amortViewComp:     map[string]float64{"reservation-waste": 2187.40, "contoso-db": 6420.35},
@@ -1427,7 +1601,7 @@ func TestSync_PassesMetricWindowToRetier(t *testing.T) {
 	st := &fakeStore{
 		census:              model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 		sumTotal:            100,
-		sumByComponent:      map[string]float64{"contoso-db": 100},
+		sumByKey:            map[string]float64{"contoso-db": 100},
 		amortViewTotal:      100,
 		amortViewCategory:   map[string]float64{"storage": 100},
 		amortViewComp:       map[string]float64{"contoso-db": 100},
@@ -1482,7 +1656,7 @@ func TestSync_EnrichmentFailuresAbortBeforeUpsert(t *testing.T) {
 			st := &fakeStore{
 				census:              model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 				sumTotal:            100,
-				sumByComponent:      map[string]float64{"contoso-db": 100},
+				sumByKey:            map[string]float64{"contoso-db": 100},
 				amortViewTotal:      100,
 				amortViewCategory:   map[string]float64{"storage": 100},
 				amortViewComp:       map[string]float64{"contoso-db": 100},
@@ -1529,7 +1703,7 @@ func TestSync_RelationWriteOrder(t *testing.T) {
 			st := &fakeStore{
 				census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
 				sumTotal:          100,
-				sumByComponent:    map[string]float64{"contoso-db": 100},
+				sumByKey:          map[string]float64{"contoso-db": 100},
 				amortViewTotal:    100,
 				amortViewCategory: map[string]float64{"storage": 100},
 				amortViewComp:     map[string]float64{"contoso-db": 100},
@@ -1604,7 +1778,7 @@ func TestSync_AKSOrphanEnrichedFromCrawl(t *testing.T) {
 	st := &fakeStore{
 		census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 5, LiveResources: 5, LiveResourceGroups: 1},
 		sumTotal:          100,
-		sumByComponent:    map[string]float64{"contoso-db": 100},
+		sumByKey:          map[string]float64{"contoso-db": 100},
 		amortViewTotal:    100,
 		amortViewCategory: map[string]float64{"storage": 100},
 		amortViewComp:     map[string]float64{"contoso-db": 100},
@@ -1663,7 +1837,7 @@ func TestSync_KeptByTagFromCrawl(t *testing.T) {
 	st := &fakeStore{
 		census:            model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 5, LiveResources: 5, LiveResourceGroups: 1},
 		sumTotal:          100,
-		sumByComponent:    map[string]float64{"contoso-db": 100},
+		sumByKey:          map[string]float64{"contoso-db": 100},
 		amortViewTotal:    100,
 		amortViewCategory: map[string]float64{"storage": 100},
 		amortViewComp:     map[string]float64{"contoso-db": 100},

@@ -20,14 +20,14 @@ type CostRouting struct {
 // nothing is dropped:
 //
 //   - Reservation Purchase (reservationOrders id) → per-subscription reservations
-//     synthetic (synthetic://reservations/<sub>, component 'reservations').
+//     synthetic (synthetic://reservations/<sub>, bucket 'reservations').
 //   - Blank/empty resourceId WITH a real subscription → per-subscription
-//     unattributed synthetic (synthetic://unattributed/<sub>, component
+//     unattributed synthetic (synthetic://unattributed/<sub>, bucket
 //     'unattributed'). It carries the real subscription_id so it links and rolls
 //     up under its subscription. The :CostLine keeps its coarse meter category
 //     (blank meter → 'other'); it is NOT pinned to 'reservation'.
 //   - Blank/empty resourceId WITH a blank subscription → tenant-level m365
-//     synthetic (synthetic://m365, component 'm365'). Currently unreachable under
+//     synthetic (synthetic://m365, bucket 'm365'). Currently unreachable under
 //     per-sub extraction (a per-sub query never returns a blank-SubscriptionId
 //     row); kept for future tenant-level ingest.
 //   - Any other row → its real resourceId (lowercased). The owner :AzureResource
@@ -63,7 +63,10 @@ type CostRouting struct {
 // first — a mis-estimate of the under-reserved-resource finding's savings, which
 // the headline counts (rank 2, so an orphan or right-sizing finding on the same
 // target still wins), accepted given the verified single-meter shape. Do NOT treat MeterSubCategory as a guaranteed invariant within the key.
-func RouteCostRows(rows []CostRow, billingPeriod string) CostRouting {
+//
+// depth is the number of configured hierarchy levels; it sizes the synthetic owners'
+// SyntheticHierarchy.
+func RouteCostRows(rows []CostRow, billingPeriod string, depth int) CostRouting {
 	synthByID := make(map[string]ResourceNode)
 	byKey := make(map[string]*CostLineNode, len(rows))
 	order := make([]string, 0, len(rows))
@@ -105,7 +108,7 @@ func RouteCostRows(rows []CostRow, billingPeriod string) CostRouting {
 			ownerID = SyntheticReservationsID(subID)
 			category = CategoryReservation
 			if _, ok := synthByID[ownerID]; !ok {
-				synthByID[ownerID] = reservationsSynthetic(ownerID, subID)
+				synthByID[ownerID] = reservationsSynthetic(ownerID, subID, depth)
 			}
 		case ownerID == "" && subID != "":
 			// Blank resourceId WITH a real subscription: per-subscription
@@ -114,7 +117,7 @@ func RouteCostRows(rows []CostRow, billingPeriod string) CostRouting {
 			// (blank meter → 'other').
 			ownerID = SyntheticUnattributedID(subID)
 			if _, ok := synthByID[ownerID]; !ok {
-				synthByID[ownerID] = unattributedSynthetic(ownerID, subID)
+				synthByID[ownerID] = unattributedSynthetic(ownerID, subID, depth)
 			}
 		case ownerID == "":
 			// Blank resourceId AND blank subscription: tenant-level m365. Currently
@@ -122,7 +125,7 @@ func RouteCostRows(rows []CostRow, billingPeriod string) CostRouting {
 			// blank-SubscriptionId row), kept for future tenant-level ingest.
 			ownerID = SyntheticM365ID()
 			if _, ok := synthByID[ownerID]; !ok {
-				synthByID[ownerID] = m365Synthetic(ownerID)
+				synthByID[ownerID] = m365Synthetic(ownerID, depth)
 			}
 		}
 
@@ -200,19 +203,17 @@ func addMeter(meters []MeterAmount, row CostRow) []MeterAmount {
 }
 
 // reservationsSynthetic builds the per-subscription reservations :AzureResource.
-func reservationsSynthetic(id, subscriptionID string) ResourceNode {
+// Cost-conservation synthetics carry SyntheticHierarchy and no environment
+// (unknown): they are accounting buckets, not tagged resources.
+func reservationsSynthetic(id, subscriptionID string, depth int) ResourceNode {
 	return ResourceNode{
 		ResourceID:     id,
 		IDRaw:          id,
 		Name:           "reservations (" + subscriptionID + ")",
 		Type:           "synthetic",
 		SubscriptionID: subscriptionID,
-		// cost-conservation synthetics group under the 'shared' solution and
-		// have no environment → unknown; they are accounting buckets, not
-		// tagged resources.
-		Solution:    SolutionShared,
-		Component:   ComponentReservations,
-		Environment: EnvironmentUnknown,
+		Environment:    EnvironmentUnknown,
+		Hierarchy:      SyntheticHierarchy(depth, BucketReservations),
 	}
 }
 
@@ -220,30 +221,28 @@ func reservationsSynthetic(id, subscriptionID string) ResourceNode {
 // the owner for blank-resourceId actual spend that still carries a real
 // subscription. It carries SubscriptionID so the store links it under its
 // subscription (like the reservations synthetic), not under the tenant.
-func unattributedSynthetic(id, subscriptionID string) ResourceNode {
+func unattributedSynthetic(id, subscriptionID string, depth int) ResourceNode {
 	return ResourceNode{
 		ResourceID:     id,
 		IDRaw:          id,
 		Name:           "unattributed (" + subscriptionID + ")",
 		Type:           "synthetic",
 		SubscriptionID: subscriptionID,
-		Solution:       SolutionShared,
-		Component:      ComponentUnattributed,
 		Environment:    EnvironmentUnknown,
+		Hierarchy:      SyntheticHierarchy(depth, BucketUnattributed),
 	}
 }
 
 // m365Synthetic builds the tenant-level m365 :AzureResource. SubscriptionID is
 // left empty: m365 charges are tenant-level (blank subscription), so the store
 // links the node under the tenant rather than a subscription.
-func m365Synthetic(id string) ResourceNode {
+func m365Synthetic(id string, depth int) ResourceNode {
 	return ResourceNode{
 		ResourceID:  id,
 		IDRaw:       id,
 		Name:        "Microsoft 365 (tenant-level)",
 		Type:        "synthetic",
-		Solution:    SolutionShared,
-		Component:   ComponentM365,
 		Environment: EnvironmentUnknown,
+		Hierarchy:   SyntheticHierarchy(depth, BucketM365),
 	}
 }

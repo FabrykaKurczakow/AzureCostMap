@@ -93,7 +93,7 @@ func TestBuildReservationUtilisation(t *testing.T) {
 		{OrderID: "ord-c", ProvisioningState: "Succeeded", ExpiryDate: expiryA},
 		{OrderID: "ord-d", ProvisioningState: "Cancelled"},
 	}
-	perOrder := Amortize(orders, "2026-11", map[string]struct{}{}, "EUR").PerOrder
+	perOrder := Amortize(orders, "2026-11", map[string]struct{}{}, "EUR", 2).PerOrder
 
 	got, skipped := BuildReservationUtilisation("2026-11", perOrder, usages, "EUR")
 

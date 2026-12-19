@@ -43,16 +43,18 @@ func sampleRow(key string, billed, effective float64) model.FOCUSRow {
 		PricingCategory:    "Standard",
 		ServiceCategory:    "Compute",
 		Environment:        "dev",
-		Solution:           "example",
-		Component:          "compute",
+		Hierarchy:          []string{"example", "compute"},
 	}
 }
+
+// testKeys is the hierarchy sampleRow is written against.
+var testKeys = []string{"solution", "component"}
 
 // writeStdout runs the writer in stdout mode and parses the result.
 func writeStdout(t *testing.T, rows []model.FOCUSRow) (raw string, recs [][]string) {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := New("", &buf).WriteFOCUS(context.Background(), rows); err != nil {
+	if err := New("", &buf).WriteFOCUS(context.Background(), testKeys, rows); err != nil {
 		t.Fatalf("WriteFOCUS: %v", err)
 	}
 	recs, err := csv.NewReader(strings.NewReader(buf.String())).ReadAll()
@@ -64,7 +66,7 @@ func writeStdout(t *testing.T, rows []model.FOCUSRow) (raw string, recs [][]stri
 
 func colIndex(t *testing.T, name string) int {
 	t.Helper()
-	i := slices.Index(model.FOCUSColumns(), name)
+	i := slices.Index(model.FOCUSColumns(testKeys), name)
 	if i < 0 {
 		t.Fatalf("column %q not in FOCUSColumns", name)
 	}
@@ -74,15 +76,15 @@ func colIndex(t *testing.T, name string) int {
 func TestWriteFOCUS_HeaderIsColumnList(t *testing.T) {
 	t.Parallel()
 	out, recs := writeStdout(t, []model.FOCUSRow{sampleRow("k1", 1, 1)})
-	wantHeader := strings.Join(model.FOCUSColumns(), ",")
+	wantHeader := strings.Join(model.FOCUSColumns(testKeys), ",")
 	if first, _, _ := strings.Cut(out, "\n"); first != wantHeader {
 		t.Fatalf("first line = %q, want %q", first, wantHeader)
 	}
 	if len(recs) != 2 {
 		t.Fatalf("records = %d, want header + 1 row", len(recs))
 	}
-	if len(recs[1]) != len(model.FOCUSColumns()) {
-		t.Fatalf("row has %d fields, want %d", len(recs[1]), len(model.FOCUSColumns()))
+	if len(recs[1]) != len(model.FOCUSColumns(testKeys)) {
+		t.Fatalf("row has %d fields, want %d", len(recs[1]), len(model.FOCUSColumns(testKeys)))
 	}
 }
 
@@ -134,8 +136,8 @@ func TestWriteFOCUS_FieldsInColumnOrder(t *testing.T) {
 		"x_Solution":                 "example",
 		"x_Component":                "compute",
 	}
-	if len(want) != len(model.FOCUSColumns()) {
-		t.Fatalf("test covers %d columns, FOCUSColumns has %d", len(want), len(model.FOCUSColumns()))
+	if len(want) != len(model.FOCUSColumns(testKeys)) {
+		t.Fatalf("test covers %d columns, FOCUSColumns has %d", len(want), len(model.FOCUSColumns(testKeys)))
 	}
 	for name, w := range want {
 		if g := got[colIndex(t, name)]; g != w {
@@ -235,7 +237,7 @@ func TestWriteFOCUS_FreeTextEscaped(t *testing.T) {
 	for i, c := range cases {
 		r := sampleRow("k"+strconv.Itoa(i), -1, -1)
 		r.ResourceName, r.SubAccountName, r.Tags = c.in, c.in, c.in
-		r.Environment, r.Solution, r.Component = c.in, c.in, c.in
+		r.Environment, r.Hierarchy = c.in, []string{c.in, c.in}
 		r.ChargeDescription = c.in // not a free-text column in scope: written as stored
 		rows = append(rows, r)
 	}
@@ -257,12 +259,59 @@ func TestWriteFOCUS_FreeTextEscaped(t *testing.T) {
 	}
 }
 
+// TestWriteFOCUS_HierarchyColumns: one x_<level> column per key, in key order, after
+// x_Environment — none with 0 levels; a row with the wrong number of values fails
+// before anything is written.
+func TestWriteFOCUS_HierarchyColumns(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name     string
+		keys     []string
+		values   []string
+		wantCols []string
+	}{
+		{"zero levels", []string{}, nil, []string{"x_Environment"}},
+		{"four levels", []string{"bu", "solution", "team-name", "component"}, []string{"retail", "shop", "web", "frontend"},
+			[]string{"x_Environment", "x_Bu", "x_Solution", "x_Team_name", "x_Component"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := sampleRow("k1", 1, 1)
+			r.Hierarchy = tc.values
+			var buf bytes.Buffer
+			if err := New("", &buf).WriteFOCUS(context.Background(), tc.keys, []model.FOCUSRow{r}); err != nil {
+				t.Fatalf("WriteFOCUS: %v", err)
+			}
+			recs, err := csv.NewReader(strings.NewReader(buf.String())).ReadAll()
+			if err != nil {
+				t.Fatalf("reading csv: %v", err)
+			}
+			header, row := recs[0], recs[1]
+			envAt := slices.Index(header, "x_Environment")
+			if got := header[envAt:]; !slices.Equal(got, tc.wantCols) {
+				t.Fatalf("trailing header = %v, want %v", got, tc.wantCols)
+			}
+			if got := row[envAt+1:]; len(got) != len(tc.values) || (len(got) > 0 && !slices.Equal(got, tc.values)) {
+				t.Fatalf("level values = %v, want %v", got, tc.values)
+			}
+		})
+	}
+
+	var buf bytes.Buffer
+	short := sampleRow("short-key", 1, 1)
+	short.Hierarchy = []string{"only-one"}
+	err := New("", &buf).WriteFOCUS(context.Background(), testKeys, []model.FOCUSRow{short})
+	if err == nil || !strings.Contains(err.Error(), "short-key") || buf.Len() != 0 {
+		t.Fatalf("err = %v, %d bytes written; want an error naming the key and nothing written", err, buf.Len())
+	}
+}
+
 func TestWriteFOCUS_NonFiniteAmountFailsAndWritesNothing(t *testing.T) {
 	t.Parallel()
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		var buf bytes.Buffer
 		rows := []model.FOCUSRow{sampleRow("good", 1, 1), sampleRow("bad-key", v, 1)}
-		err := New("", &buf).WriteFOCUS(context.Background(), rows)
+		err := New("", &buf).WriteFOCUS(context.Background(), testKeys, rows)
 		if err == nil || !strings.Contains(err.Error(), "bad-key") {
 			t.Fatalf("amount %v: err = %v, want an error naming the key", v, err)
 		}
@@ -300,7 +349,7 @@ func TestWriteFOCUS_OutWritesFileAndNoTemp(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "export.csv")
 	var stdout bytes.Buffer
-	if err := New(out, &stdout).WriteFOCUS(context.Background(), []model.FOCUSRow{sampleRow("k1", -0.3, -0.3)}); err != nil {
+	if err := New(out, &stdout).WriteFOCUS(context.Background(), testKeys, []model.FOCUSRow{sampleRow("k1", -0.3, -0.3)}); err != nil {
 		t.Fatalf("WriteFOCUS: %v", err)
 	}
 	if got := dirEntries(t, dir); !slices.Equal(got, []string{"export.csv"}) {
@@ -313,7 +362,7 @@ func TestWriteFOCUS_OutWritesFileAndNoTemp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(b), strings.Join(model.FOCUSColumns(), ",")+"\n") {
+	if !strings.HasPrefix(string(b), strings.Join(model.FOCUSColumns(testKeys), ",")+"\n") {
 		t.Fatalf("file does not start with the header")
 	}
 }
@@ -325,7 +374,7 @@ func TestWriteFOCUS_OutReplacesExistingFile(t *testing.T) {
 	if err := os.WriteFile(out, []byte("old"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := New(out, io.Discard).WriteFOCUS(context.Background(), []model.FOCUSRow{sampleRow("k1", 1, 1)}); err != nil {
+	if err := New(out, io.Discard).WriteFOCUS(context.Background(), testKeys, []model.FOCUSRow{sampleRow("k1", 1, 1)}); err != nil {
 		t.Fatalf("WriteFOCUS: %v", err)
 	}
 	b, err := os.ReadFile(out)
@@ -353,7 +402,7 @@ func TestWriteFOCUS_OutFormatFailureLeavesOutUnchanged(t *testing.T) {
 			want = []string{"export.csv"}
 		}
 		rows := []model.FOCUSRow{sampleRow("good", 1, 1), sampleRow("bad-key", math.NaN(), 1)}
-		if err := New(out, io.Discard).WriteFOCUS(context.Background(), rows); err == nil {
+		if err := New(out, io.Discard).WriteFOCUS(context.Background(), testKeys, rows); err == nil {
 			t.Fatal("want an error for a NaN amount")
 		}
 		assertOutUnchanged(t, dir, out, existing, want)

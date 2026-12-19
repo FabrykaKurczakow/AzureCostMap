@@ -25,8 +25,7 @@ type CostExportRow struct {
 	OwnerName        string
 	Location         string
 	Environment      string
-	Solution         string
-	Component        string
+	Hierarchy        []string // the owner's stored hierarchy values, root to leaf; empty when none is stored
 	SubscriptionID   string
 	SubscriptionName string
 	InAmortizedView  bool

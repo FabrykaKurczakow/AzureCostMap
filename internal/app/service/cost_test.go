@@ -1,6 +1,7 @@
 package service
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -9,41 +10,37 @@ import (
 )
 
 // TestRealOwnerStubManagedRGInheritance verifies a cost-only stub for a resource in
-// an AKS/Databricks-managed RG inherits the parent's solution+environment, while a
-// stub in an ordinary RG stays unknown. Component always comes from the type override.
+// an AKS/Databricks-managed RG inherits environment and every level with
+// inherit_from_managed_rg, while a stub in an ordinary RG stays unknown there. A level
+// with only by_type takes the type override either way.
 func TestRealOwnerStubManagedRGInheritance(t *testing.T) {
 	t.Parallel()
 
-	cm := model.ComponentMap{
-		SolutionTagKey:  "solution",
-		ComponentTagKey: "component",
-		EnvTagKey:       "environment",
-		ComponentByType: map[string]string{"microsoft.compute/disks": "storage"},
+	c := model.Classification{
+		EnvTagKey: "environment",
+		Levels: []model.HierarchyLevel{
+			{Tag: "solution", InheritFromManagedRG: true},
+			{Tag: "component", ByType: map[string]string{"microsoft.compute/disks": "storage"}},
+		},
 	}
 	s := &SyncService{
-		cfg: SyncConfig{ComponentMap: cm},
+		cfg: SyncConfig{Classification: c},
 		managedRGInheritance: map[string]model.ManagedRGParent{
-			"/subscriptions/sub/resourcegroups/rg-51": {Solution: "media", Environment: "production"},
+			"/subscriptions/sub/resourcegroups/rg-51": {Environment: "production", Hierarchy: []string{"media", model.GroupUnknown}},
 		},
 	}
 
-	// Stub for an ephemeral disk in the managed node RG → inherits both dimensions;
-	// component from the type override (never inherited).
 	got := s.realOwnerStub("/subscriptions/sub/resourceGroups/rg-51/providers/microsoft.compute/disks/d1")
-	if got.Solution != "media" || got.Environment != "production" {
-		t.Errorf("managed-RG stub: solution=%q env=%q, want media/production", got.Solution, got.Environment)
-	}
-	if got.Component != "storage" {
-		t.Errorf("managed-RG stub: component=%q, want storage (type override)", got.Component)
+	if !slices.Equal(got.Hierarchy, []string{"media", "storage"}) || got.Environment != "production" {
+		t.Errorf("managed-RG stub: hierarchy=%q env=%q, want [media storage]/production", got.Hierarchy, got.Environment)
 	}
 	if got.Name != "d1" || got.ResourceID != "/subscriptions/sub/resourceGroups/rg-51/providers/microsoft.compute/disks/d1" {
 		t.Errorf("stub name/id = %q/%q, want the last segment and the full id", got.Name, got.ResourceID)
 	}
 
-	// Stub for a resource in an ordinary RG → no inheritance, stays unknown.
 	plain := s.realOwnerStub("/subscriptions/sub/resourceGroups/rg-plain/providers/microsoft.compute/disks/d2")
-	if plain.Solution != model.SolutionUnknown || plain.Environment != model.EnvironmentUnknown {
-		t.Errorf("ordinary-RG stub: solution=%q env=%q, want unknown/unknown", plain.Solution, plain.Environment)
+	if !slices.Equal(plain.Hierarchy, []string{model.GroupUnknown, "storage"}) || plain.Environment != model.EnvironmentUnknown {
+		t.Errorf("ordinary-RG stub: hierarchy=%q env=%q, want [unknown storage]/unknown", plain.Hierarchy, plain.Environment)
 	}
 }
 
@@ -69,7 +66,7 @@ func TestCostOwners_TenantScopeStubTakesRowSubscription(t *testing.T) {
 	}
 	s := &SyncService{}
 	got := map[string]model.ResourceNode{}
-	for _, o := range s.costOwners(model.RouteCostRows(rows, "2026-11"), subs) {
+	for _, o := range s.costOwners(model.RouteCostRows(rows, "2026-11", 2), subs) {
 		got[o.ResourceID] = o
 	}
 

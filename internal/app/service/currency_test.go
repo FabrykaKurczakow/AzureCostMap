@@ -267,7 +267,7 @@ func TestEstates_SyncTreeUnifiedChangesExport(t *testing.T) {
 			bill := tt.lines[0] + tt.lines[1] + tt.lines[2]
 			st := &fakeStore{
 				census:   model.Census{Tenants: 1, Subscriptions: 1, ResourceGroups: 1, Resources: 3, LiveResources: 3, LiveResourceGroups: 1},
-				sumTotal: tt.total, sumByComponent: map[string]float64{"contoso-db": tt.total},
+				sumTotal: tt.total, sumByKey: map[string]float64{"contoso-db": tt.total},
 				amortViewTotal: tt.total, amortViewCategory: map[string]float64{"storage": tt.total}, amortViewComp: map[string]float64{"contoso-db": tt.total},
 				trackChanges: true,
 				orphanCandidates: []model.OrphanDiskCandidate{{
@@ -314,7 +314,7 @@ func TestEstates_SyncTreeUnifiedChangesExport(t *testing.T) {
 			}
 
 			// Tree over rows that conserve within one minor unit.
-			tree, err := newTreeServiceForTest([]model.CostRollupRow{{ResourceID: orphanID, Environment: "prod", Solution: "app", Component: "web",
+			tree, err := newTreeServiceForTest([]model.CostRollupRow{{ResourceID: orphanID, Environment: "prod", Hierarchy: []string{"app", "web"},
 				Amount: bill}}).Tree(context.Background(), "2026-05", tt.ccy)
 			if err != nil || tree.Amount != bill {
 				t.Fatalf("Tree = %v, %v; want root %v", tree.Amount, err, bill)

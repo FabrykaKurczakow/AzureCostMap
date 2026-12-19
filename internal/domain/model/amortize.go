@@ -147,8 +147,9 @@ const reservationChargeTypeWaste = "UnusedReservation"
 // on a consumer line blended from more than one order.
 //
 // Every line is stamped ccy, the estate's billing currency (the purchase rows'
-// currency).
-func Amortize(orders []ReservationOrder, billingPeriod string, inventory map[string]struct{}, ccy Currency) AmortizationResult {
+// currency). depth is the number of configured hierarchy levels; it sizes the waste and
+// unmatched owners' SyntheticHierarchy.
+func Amortize(orders []ReservationOrder, billingPeriod string, inventory map[string]struct{}, ccy Currency, depth int) AmortizationResult {
 	// Sort orders so every output slice is built in a deterministic order.
 	sorted := make([]ReservationOrder, len(orders))
 	copy(sorted, orders)
@@ -252,9 +253,8 @@ func Amortize(orders []ReservationOrder, billingPeriod string, inventory map[str
 				Name:           "reservation-unmatched (" + ShortOrderID(o.OrderID) + ")",
 				Type:           "synthetic",
 				SubscriptionID: o.SubscriptionID,
-				Solution:       SolutionShared,
-				Component:      ComponentReservationUnmatched,
 				Environment:    EnvironmentUnknown,
+				Hierarchy:      SyntheticHierarchy(depth, BucketReservationUnmatched),
 			})
 			unmatchedLines = append(unmatchedLines, CostLineNode{
 				Key:              CostLineKey(ownerID, billingPeriod, reservationChargeTypeUsed, CategoryReservation, MetricAmortized, PricingReservation),
@@ -283,9 +283,8 @@ func Amortize(orders []ReservationOrder, billingPeriod string, inventory map[str
 				Name:           "reservation-waste " + o.SKU + " (" + ShortOrderID(o.OrderID) + ")",
 				Type:           "synthetic",
 				SubscriptionID: o.SubscriptionID,
-				Solution:       SolutionShared,
-				Component:      ComponentReservationWaste,
 				Environment:    EnvironmentUnknown,
+				Hierarchy:      SyntheticHierarchy(depth, BucketReservationWaste),
 			})
 			wasteLines = append(wasteLines, CostLineNode{
 				Key:              CostLineKey(ownerID, billingPeriod, reservationChargeTypeWaste, CategoryReservation, MetricAmortized, PricingReservation),

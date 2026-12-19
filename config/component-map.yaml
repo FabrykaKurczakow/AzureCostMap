@@ -1,30 +1,46 @@
-# component-map.yaml — AzureCostMap classification FALLBACK
+# component-map.yaml — AzureCostMap classification config
 #
-# Tags are the source of truth; this file is only a fallback. All three classification dimensions
-# (solution, component, environment) are read verbatim from Azure resource tags at sync time.
-# This file only (a) names which tag key carries each dimension, and (b) supplies a `component`
-# for resources that legitimately cannot carry a `component` tag (chiefly AKS-managed node-RG
-# resources). It is NOT an Azure Policy `allowedValues` set and NOT a closed vocabulary — the tool
-# accepts whatever the tags say. If you want a fixed vocabulary, enforce it outside the tool (for
-# example with Azure Policy); the tool reads values verbatim so messy real values (prod vs production, devel vs develop) surface as distinct
-# nodes — fail-loud visibility that drives tag cleanup, not silent normalization.
+# Tags are the source of truth; this file only names which tag keys form the cost tree and
+# what to do for a resource that has no tag for a level. Tag keys match ignoring case (as Azure
+# tag names do); values are read verbatim from Azure resource tags at sync time. It is NOT an Azure Policy `allowedValues` set and NOT a closed
+# vocabulary: the tool accepts whatever the tags say. If you want a fixed vocabulary, enforce it
+# outside the tool (for example with Azure Policy). Messy real values (prod vs production) surface
+# as distinct nodes, which drives tag cleanup instead of silent normalization.
 #
-# Tree:  Tenant -> environment -> solution -> component -> ARM resource -> cost line (category x meter)
-#   - solution    : `solution` tag.    Precedence: tag -> parent of its managed RG (AKS/Databricks) -> unknown.
-#   - component   : `component` tag.    Precedence: tag -> component_by_type override -> unassigned.
-#   - environment : `environment` tag.  Precedence: tag -> parent of its managed RG (AKS/Databricks) -> unknown.
+# Tree:  Tenant -> environment -> <hierarchy levels, in order> -> ARM resource -> category -> meter
+#
+#   environment : the `env_tag_key` tag. Precedence: tag -> parent of its managed RG -> unknown.
+#   each level  : its `tag`. Precedence: tag
+#                   -> parent of its managed RG, when inherit_from_managed_rg is true
+#                   -> by_type[ARM type], when the level has a by_type map
+#                   -> unknown.
+#
+# Inheritance copies only the parent's OWN tag for that level (an AKS cluster or Databricks
+# workspace that declares a managed resource group). A parent without that tag passes nothing.
+#
+# The graph records env_tag_key and the ordered level tags on its first sync. Sync refuses to run
+# when either differs from the recorded ones (a level added, removed, renamed or reordered, or
+# another env_tag_key), and on a graph that holds resources but records no hierarchy. Both need a
+# wipe and a re-sync of every month. by_type and inherit_from_managed_rg are not guarded: a change
+# applies only to the resources the next sync rewrites (every resource in the inventory, and the
+# cost-only and synthetic owners of the month it syncs). Resources gone from the inventory and
+# owners of other months keep their old values; a wipe and re-sync applies the change everywhere.
 
-# Tag keys carrying each dimension. Lowercase, no prefix.
-solution_tag_key:  solution
-component_tag_key: component
-env_tag_key:       environment
+env_tag_key: environment
 
-# --- component_by_type: ARM resource type -> component (the ONLY fallback) ---
-# Fills `component` for resources that cannot carry a `component` tag — chiefly AKS-managed node-RG
-# resources (disks, load balancers, public IPs, PVCs). Keys are lowercased ARM resource types.
-# Small and curated: a true fallback, not a master list. Resources with no `component` tag and no
-# entry here resolve to `unassigned` (fail-loud).
-component_by_type:
-  microsoft.compute/disks:            storage
-  microsoft.network/loadbalancers:    network
-  microsoft.network/publicipaddresses: network
+# Root to leaf. `hierarchy: []` is valid (environment -> resource). A tag may not be the env tag,
+# a duplicate (tag names are case-insensitive), or one of the fixed level names tenant,
+# environment, resource, category, meter.
+hierarchy:
+  - tag: solution
+    # Resources inside an AKS/Databricks managed resource group cannot carry your tags; they take
+    # the solution tag of the cluster/workspace that owns the group.
+    inherit_from_managed_rg: true
+  - tag: component
+    # by_type: ARM resource type -> value, for resources with no component tag (chiefly
+    # AKS-managed node-RG resources). Keys are ARM resource types (matched case-insensitively).
+    # Small and curated: a fallback, not a master list.
+    by_type:
+      microsoft.compute/disks: storage
+      microsoft.network/loadbalancers: network
+      microsoft.network/publicipaddresses: network

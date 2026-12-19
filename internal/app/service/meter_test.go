@@ -17,7 +17,7 @@ const meterRes = "/subscriptions/s1/resourcegroups/rg/providers/microsoft.networ
 // costRollupQuery's sum(c.amount) makes it.
 func meterRow(resID, category string, lines ...model.RollupLine) model.CostRollupRow {
 	r := model.CostRollupRow{
-		Environment: "prod", Solution: "contoso-app", Component: "edge", ResourceID: resID,
+		Environment: "prod", Hierarchy: []string{"contoso-app", "edge"}, ResourceID: resID,
 		ResourceName: "lb1", Category: category, Lines: lines,
 	}
 	for _, l := range lines {
@@ -214,7 +214,7 @@ func TestSync_MeterGate(t *testing.T) {
 			st := &fakeStore{
 				census:         model.Census{Tenants: 1, Subscriptions: 1, Resources: 2, LiveResources: 2},
 				sumTotal:       12000,
-				sumByComponent: map[string]float64{"contoso-db": 12000},
+				sumByKey:       map[string]float64{"contoso-db": 12000},
 				amortViewTotal: 12000, // no reservations: the amortized view equals the actual total
 			}
 			rows := []model.CostRow{{ResourceID: res, SubscriptionID: "s1", ChargeType: "Usage",

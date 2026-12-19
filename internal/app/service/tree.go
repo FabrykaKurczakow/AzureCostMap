@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -14,11 +16,11 @@ import (
 	"github.com/FabrykaKurczakow/AzureCostMap/internal/domain/port"
 )
 
-// TreeService derives the FinOps cost tree (tenant → environment → solution →
-// component → resource) from the raw per-resource cost rollup. It implements the read
-// use cases behind the serve API. Solution, component, and environment are all stored
-// per-resource facts read straight from the rollup row — nothing is
-// classified here.
+// TreeService derives the FinOps cost tree (tenant → environment → hierarchy levels →
+// resource → category → meter) from the raw per-resource cost rollup. It implements the
+// read use cases behind the serve API. Environment and the hierarchy values are stored
+// per-resource facts read straight from the rollup row, and the level names come from
+// the hierarchy keys the graph records — nothing is classified here.
 type TreeService struct {
 	reader port.TreeReader
 	logger zerolog.Logger
@@ -112,18 +114,82 @@ func (s *TreeService) whyIncomplete(ctx context.Context, month string, synced []
 	return "", nil
 }
 
+// Errors of the recorded hierarchy. Both mean the graph must be re-synced; the
+// mismatch means it must be wiped first.
+var (
+	// ErrNoHierarchy: the graph records no hierarchy keys yet.
+	ErrNoHierarchy = errors.New("no hierarchy recorded; re-sync (wipe and reload if the hierarchy changed)")
+	// ErrHierarchyMismatch: a stored resource's hierarchy does not have one value per
+	// recorded key (the graph holds data from another hierarchy).
+	ErrHierarchyMismatch = errors.New("stored hierarchy does not match the recorded hierarchy keys")
+)
+
+// Errors of a /api/groups level request.
+var (
+	// ErrNoLevels: the recorded hierarchy has no levels, so there is nothing to group by.
+	ErrNoLevels = errors.New("no hierarchy levels configured")
+	// ErrUnknownLevel: the requested level is not a recorded hierarchy key.
+	ErrUnknownLevel = errors.New("unknown hierarchy level")
+)
+
+// UnknownLevelError is the one error every caller (/api/groups, cost_groups,
+// cost_tree) returns for a level that is not a recorded key: it wraps ErrUnknownLevel
+// and names the level and the valid ones.
+func UnknownLevelError(level string, keys []string) error {
+	if len(keys) == 0 {
+		return fmt.Errorf("%w %q (no hierarchy levels are recorded)", ErrUnknownLevel, level)
+	}
+	return fmt.Errorf("%w %q (want one of %s)", ErrUnknownLevel, level, strings.Join(keys, ", "))
+}
+
+// HierarchyKeys returns the recorded hierarchy keys (the level names between
+// environment and resource, root to leaf). It fails with ErrNoHierarchy when no sync
+// has recorded them.
+func (s *TreeService) HierarchyKeys(ctx context.Context) ([]string, error) {
+	keys, found, err := s.reader.HierarchyKeys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading hierarchy keys: %w", err)
+	}
+	if !found {
+		return nil, ErrNoHierarchy
+	}
+	return keys, nil
+}
+
+// rollupWithKeys reads month's rollup rows and the recorded hierarchy keys, and fails
+// when any row's hierarchy does not have exactly one value per key (never padded or
+// truncated: that would move money between groups). The error names the resource,
+// the expected keys and the fix.
+func (s *TreeService) rollupWithKeys(ctx context.Context, month string) ([]model.CostRollupRow, []string, error) {
+	keys, err := s.HierarchyKeys(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	rows, err := s.reader.CostRollupRows(ctx, month)
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading cost rollup for %s: %w", month, err)
+	}
+	for _, r := range rows {
+		if len(r.Hierarchy) != len(keys) {
+			return nil, nil, fmt.Errorf("%w: resource %s has hierarchy %q, the recorded keys are %q; wipe the graph and re-sync every month",
+				ErrHierarchyMismatch, r.ResourceID, r.Hierarchy, keys)
+		}
+	}
+	return rows, keys, nil
+}
+
 // Tree returns the nested cost tree for a billing period (YYYY-MM). It fetches the
-// raw per-resource rollup, reads each row's stored SOLUTION, COMPONENT, and
-// ENVIRONMENT verbatim, rolls the amounts up every tier, computes
+// raw per-resource rollup and the recorded hierarchy keys, reads each row's stored
+// ENVIRONMENT and HIERARCHY verbatim, rolls the amounts up every tier, computes
 // each node's percentage of its parent, and asserts conservation (root == Σ rows)
 // within one minor unit of ccy, the estate's billing currency.
 func (s *TreeService) Tree(ctx context.Context, month string, ccy model.Currency) (model.TreeNode, error) {
-	rows, err := s.reader.CostRollupRows(ctx, month)
+	rows, keys, err := s.rollupWithKeys(ctx, month)
 	if err != nil {
-		return model.TreeNode{}, fmt.Errorf("reading cost rollup for %s: %w", month, err)
+		return model.TreeNode{}, err
 	}
 
-	root := s.buildTree(rows)
+	root := s.buildTree(rows, keys)
 
 	var rowSum float64
 	for _, r := range rows {
@@ -150,37 +216,49 @@ func (s *TreeService) Tree(ctx context.Context, month string, ccy model.Currency
 	return root, nil
 }
 
-// Components returns the flat per-component amount totals for a billing period,
-// descending by amount (ties broken by component name), each with its percentage of
-// the grand total — the /api/components view.
-func (s *TreeService) Components(ctx context.Context, month string) ([]model.ComponentTotal, error) {
-	rows, err := s.reader.CostRollupRows(ctx, month)
+// Groups returns the flat amount totals of one hierarchy level for a billing period,
+// descending by amount (ties broken by name), each with its percentage of the grand
+// total — the /api/groups view. An empty level means the deepest level; the level used
+// is returned. It fails with ErrNoLevels when the hierarchy has no levels and
+// ErrUnknownLevel when level is not a recorded key.
+func (s *TreeService) Groups(ctx context.Context, month, level string) (string, []model.GroupTotal, error) {
+	rows, keys, err := s.rollupWithKeys(ctx, month)
 	if err != nil {
-		return nil, fmt.Errorf("reading cost rollup for %s: %w", month, err)
+		return "", nil, err
+	}
+	if len(keys) == 0 {
+		return "", nil, ErrNoLevels
+	}
+	if level == "" {
+		level = keys[len(keys)-1]
+	}
+	idx := slices.Index(keys, level)
+	if idx < 0 {
+		return "", nil, UnknownLevelError(level, keys)
 	}
 
-	byComponent := make(map[string]float64)
+	byName := make(map[string]float64)
 	var total float64
 	for _, r := range rows {
-		byComponent[r.Component] += r.Amount
+		byName[r.Hierarchy[idx]] += r.Amount
 		total += r.Amount
 	}
 
-	out := make([]model.ComponentTotal, 0, len(byComponent))
-	for component, amount := range byComponent {
+	out := make([]model.GroupTotal, 0, len(byName))
+	for name, amount := range byName {
 		pct := 0.0
 		if total != 0 {
 			pct = amount / total * 100
 		}
-		out = append(out, model.ComponentTotal{Component: component, Amount: amount, Pct: pct})
+		out = append(out, model.GroupTotal{Name: name, Amount: amount, Pct: pct})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Amount != out[j].Amount {
 			return out[i].Amount > out[j].Amount
 		}
-		return out[i].Component < out[j].Component
+		return out[i].Name < out[j].Name
 	})
-	return out, nil
+	return level, out, nil
 }
 
 // CostTrend is the month-over-month amortized cost view served by /api/trend.
@@ -461,12 +539,14 @@ func (b *treeBuilder) upsert(key string, proto nodeAccum, leaf bool, amount floa
 	return n
 }
 
-// buildTree rolls the raw rows up the six tiers and finalizes the immutable
-// TreeNode (sorted children, percentages). The root amount is the sum of all rows.
+// buildTree rolls the raw rows up every tier and finalizes the immutable TreeNode
+// (sorted children, percentages). The root amount is the sum of all rows. keys are the
+// hierarchy level names: a row's Hierarchy has one value per key (rollupWithKeys
+// checked it), and each hierarchy node's Level is its key.
 // Each row is one (resource, category): a resource with N categories contributes N
 // rows, so the resource node accumulates each category's amount (resource amount = Σ its
 // category children) while each category leaf holds its own row amount. Every row adds
-// its amount exactly once to the single path env→sol→comp→resource→category, so root ==
+// its amount exactly once to the single path env→levels…→resource→category, so root ==
 // Σ rows holds.
 //
 // Meter level: when every actual line of the month carries its meter
@@ -474,7 +554,7 @@ func (b *treeBuilder) upsert(key string, proto nodeAccum, leaf bool, amount floa
 // otherwise the month was synced before meter lists were recorded, no category gets children, and the root says
 // MeterDetailNotSynced. Amortized lines never decide this: they have no meter lists in
 // any month.
-func (s *TreeService) buildTree(rows []model.CostRollupRow) model.TreeNode {
+func (s *TreeService) buildTree(rows []model.CostRollupRow, keys []string) model.TreeNode {
 	rootBuilder := newTreeBuilder()
 	var rootAmount float64
 	meterDetail := model.MeterDetailSynced
@@ -490,14 +570,14 @@ func (s *TreeService) buildTree(rows []model.CostRollupRow) model.TreeNode {
 	for _, r := range rows {
 		rootAmount += r.Amount
 		env := r.Environment
-		solution := r.Solution
 
-		envNode := rootBuilder.upsert(env, nodeAccum{name: env, level: model.LevelEnvironment}, false, r.Amount)
-		solNode := envNode.sub.upsert(solution, nodeAccum{name: solution, level: model.LevelSolution}, false, r.Amount)
-		compNode := solNode.sub.upsert(r.Component,
-			nodeAccum{name: r.Component, level: model.LevelComponent}, false, r.Amount)
+		node := rootBuilder.upsert(env, nodeAccum{name: env, level: model.LevelEnvironment}, false, r.Amount)
+		for i, key := range keys {
+			value := r.Hierarchy[i]
+			node = node.sub.upsert(value, nodeAccum{name: value, level: key}, false, r.Amount)
+		}
 		untracked, originalType := untrackedOf(r)
-		resNode := compNode.sub.upsert(r.ResourceID, nodeAccum{
+		resNode := node.sub.upsert(r.ResourceID, nodeAccum{
 			name: r.ResourceName, level: model.LevelResource, typ: r.Type,
 			resourceGroup: r.ResourceGroup, id: r.ResourceID, sku: r.SKU,
 			untracked: untracked, originalType: originalType,

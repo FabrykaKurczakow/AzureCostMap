@@ -29,22 +29,24 @@ func (f *fakeExportReader) CostExportRows(_ context.Context, _ string) ([]model.
 	return f.rows, nil
 }
 
-func (f *fakeExportReader) SumCost(_ context.Context, _ string) (total float64, byComponent map[string]float64, err error) {
+func (f *fakeExportReader) SumCost(_ context.Context, _ string) (total float64, byKey map[string]float64, err error) {
 	return f.actual, nil, nil
 }
 
-func (f *fakeExportReader) SumAmortizedView(_ context.Context, _ string) (total float64, byCategory, byComponent map[string]float64, err error) {
+func (f *fakeExportReader) SumAmortizedView(_ context.Context, _ string) (total float64, byCategory, byKey map[string]float64, err error) {
 	return f.view, nil, nil, nil
 }
 
 // fakeFOCUSWriter implements port.FOCUSWriter and records what it was handed.
 type fakeFOCUSWriter struct {
 	calls int
+	keys  []string
 	rows  []model.FOCUSRow
 }
 
-func (f *fakeFOCUSWriter) WriteFOCUS(_ context.Context, rows []model.FOCUSRow) error {
+func (f *fakeFOCUSWriter) WriteFOCUS(_ context.Context, keys []string, rows []model.FOCUSRow) error {
 	f.calls++
+	f.keys = keys
 	f.rows = rows
 	return nil
 }
@@ -63,7 +65,7 @@ func usageRow(key string, amount float64) model.CostExportRow {
 		Key: key, BillingPeriod: exportMonth, Metric: model.MetricActual, ChargeType: "Usage",
 		Category: model.CategoryCompute, PricingCategory: model.PricingOnDemand, Amount: amount, Currency: "EUR",
 		OwnerID: testVMID, OwnerType: "microsoft.compute/virtualmachines", OwnerName: "vm1",
-		Location: "westeurope", Environment: "prod", Solution: "shop", Component: "web",
+		Location: "westeurope", Environment: "prod", Hierarchy: []string{"shop", "web"},
 		SubscriptionID: "s1", SubscriptionName: "sub one", InAmortizedView: true,
 	}
 }
@@ -137,7 +139,7 @@ func rowKindInputs() []model.CostExportRow {
 
 func mapOne(t *testing.T, in model.CostExportRow) model.FOCUSRow {
 	t.Helper()
-	out, err := mapFOCUSRows(exportMonth, []model.CostExportRow{in}, "EUR")
+	out, err := mapFOCUSRows(exportMonth, []model.CostExportRow{in}, "EUR", defaultKeys)
 	if err != nil {
 		t.Fatalf("mapFOCUSRows: %v", err)
 	}
@@ -179,8 +181,8 @@ func TestFOCUSMapper_RowKinds(t *testing.T) {
 			if got.BillingCurrency != "EUR" || got.Key != k.in.Key {
 				t.Errorf("BillingCurrency, Key = %q, %q", got.BillingCurrency, got.Key)
 			}
-			if got.Environment != k.in.Environment || got.Solution != k.in.Solution || got.Component != k.in.Component {
-				t.Errorf("x_ columns = %q/%q/%q", got.Environment, got.Solution, got.Component)
+			if got.Environment != k.in.Environment || !slices.Equal(got.Hierarchy, k.in.Hierarchy) {
+				t.Errorf("x_ columns = %q/%q", got.Environment, got.Hierarchy)
 			}
 		})
 	}
@@ -305,7 +307,7 @@ func TestFOCUSMapper_UnmappableRowsFail(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			in := usageRow("the-key", 1)
 			tc.mutate(&in)
-			_, err := mapFOCUSRows(exportMonth, []model.CostExportRow{in}, "EUR")
+			_, err := mapFOCUSRows(exportMonth, []model.CostExportRow{in}, "EUR", defaultKeys)
 			if err == nil {
 				t.Fatal("want error, got nil")
 			}
@@ -436,10 +438,25 @@ func TestFOCUSColumns_EqualVerifiedList(t *testing.T) {
 		"CommitmentDiscountCategory", "CommitmentDiscountId", "CommitmentDiscountStatus", "CommitmentDiscountType",
 		"PricingCategory", "ServiceCategory",
 		"ChargeDescription", "HostProviderName", "RegionName", "ServiceProviderName", "SubAccountType", "Tags",
-		"x_Environment", "x_Solution", "x_Component",
+		"x_Environment",
 	}
-	if got := model.FOCUSColumns(); !slices.Equal(got, want) {
-		t.Errorf("FOCUSColumns() = %v, want %v", got, want)
+	if got := model.FOCUSColumns(nil); !slices.Equal(got, want) {
+		t.Errorf("FOCUSColumns(nil) = %v, want %v", got, want)
+	}
+	want = append(want, "x_Solution", "x_Component")
+	if got := model.FOCUSColumns(defaultKeys); !slices.Equal(got, want) {
+		t.Errorf("FOCUSColumns(default) = %v, want %v", got, want)
+	}
+}
+
+// TestFOCUSMapper_StaleHierarchyFails: a line whose owner's hierarchy length differs
+// from the recorded keys fails the export, naming the owner; it is never padded.
+func TestFOCUSMapper_StaleHierarchyFails(t *testing.T) {
+	in := usageRow("the-key", 1)
+	in.Hierarchy = []string{"shop"}
+	_, err := mapFOCUSRows(exportMonth, []model.CostExportRow{in}, "EUR", defaultKeys)
+	if !errors.Is(err, ErrHierarchyMismatch) || !strings.Contains(err.Error(), testVMID) {
+		t.Fatalf("err = %v, want ErrHierarchyMismatch naming %s", err, testVMID)
 	}
 }
 
@@ -451,7 +468,7 @@ func TestFOCUSMapper_OneRowPerInputRow(t *testing.T) {
 	twinA, twinB := usageRow("twin-a", 3.25), usageRow("twin-b", 3.25)
 	in = append(in, usageRow("forty-cents", 0.40), usageRow("minus-thirty", -0.30), usageRow("zero", 0), twinA, twinB)
 
-	out, err := mapFOCUSRows(exportMonth, in, "EUR")
+	out, err := mapFOCUSRows(exportMonth, in, "EUR", defaultKeys)
 	if err != nil {
 		t.Fatalf("mapFOCUSRows: %v", err)
 	}
@@ -528,8 +545,8 @@ func TestExportFOCUS_WritesCheckedRowsAndLogsSums(t *testing.T) {
 	if err := newExportServiceForTest(reader, zerolog.New(&logs)).ExportFOCUS(context.Background(), exportMonth, w); err != nil {
 		t.Fatalf("ExportFOCUS: %v", err)
 	}
-	if w.calls != 1 || len(w.rows) != len(reader.rows) {
-		t.Fatalf("writer calls %d with %d rows; want 1 with %d", w.calls, len(w.rows), len(reader.rows))
+	if w.calls != 1 || len(w.rows) != len(reader.rows) || !slices.Equal(w.keys, defaultKeys) {
+		t.Fatalf("writer calls %d with %d rows, keys %v; want 1 with %d, keys %v", w.calls, len(w.rows), w.keys, len(reader.rows), defaultKeys)
 	}
 	for _, want := range []string{`"billed_cost_amount":"127.000000"`, `"effective_cost_amount":"127.000000"`} {
 		if !strings.Contains(logs.String(), want) {

@@ -5,6 +5,7 @@ package neo4j
 import (
 	"context"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,7 +51,7 @@ func seedExportEstate(t *testing.T, st *Store) int {
 	if err := st.UpsertResources(ctx, []model.ResourceNode{{
 		ResourceID: exVM, IDRaw: exVM, Name: "vm1", Type: "microsoft.compute/virtualmachines",
 		Location: "westeurope", SubscriptionID: "s1", ResourceGroup: "rg1",
-		Solution: "shop", Component: "web", Environment: "prod", SKUJSON: "{}", TagsJSON: `{"env":"prod"}`,
+		Hierarchy: []string{"shop", "web"}, Environment: "prod", SKUJSON: "{}", TagsJSON: `{"env":"prod"}`,
 	}}, run); err != nil {
 		t.Fatalf("resources: %v", err)
 	}
@@ -214,7 +215,7 @@ func TestIntegration_CostExportRows_EveryOwnerKindOnce(t *testing.T) {
 	}
 
 	vm := get(exVM, "Usage", model.PricingOnDemand)
-	if vm.Environment != "prod" || vm.Solution != "shop" || vm.Component != "web" || vm.BillingPeriod != exMonth ||
+	if vm.Environment != "prod" || !slices.Equal(vm.Hierarchy, []string{"shop", "web"}) || vm.BillingPeriod != exMonth ||
 		vm.Metric != model.MetricActual || vm.Category != model.CategoryCompute || vm.Amount != 100 {
 		t.Errorf("real resource row fields = %+v", vm)
 	}

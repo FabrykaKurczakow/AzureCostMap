@@ -83,7 +83,7 @@ func (s *SyncService) ingestCost(ctx context.Context, run model.SyncRun, billing
 		}
 	}
 
-	routing := model.RouteCostRows(rows, billingPeriod)
+	routing := model.RouteCostRows(rows, billingPeriod, len(s.cfg.Classification.Levels))
 	// Meter gate: checked before ReplaceCostLines deletes the month, so a
 	// failure leaves the stored month as it was.
 	if err := model.CheckMeterConservation(routing.Lines); err != nil {
@@ -221,16 +221,13 @@ func (s *SyncService) costOwners(routing model.CostRouting, tenantScopeSubs map[
 }
 
 // realOwnerStub builds a minimal owner :AzureResource for a real resource id absent
-// from inventory (deleted mid-month, so there is no tag to read). Its component comes
-// from the component_by_type override keyed on the ARM type parsed from the id (else
-// 'unassigned'); solution and environment have no structural signal, so both start
-// 'unknown'. The node's stored Type is 'cost-only' (its lifecycle
-// class); arm.Type is used ONLY as the component_by_type lookup key.
-//
-// Managed-RG inheritance then applies exactly as it does for live
-// inventory: a stub whose (parsed) RG is an AKS/Databricks-managed RG inherits the
-// parent's solution+environment from s.managedRGInheritance (ephemeral managed-RG
-// resources routinely appear as cost-only stubs). Component is never inherited.
+// from inventory (deleted mid-month, so there is no tag to read). It is classified by
+// the same resolver as live inventory with no tags: per level, managed-RG inheritance
+// (a stub whose parsed RG is an AKS/Databricks-managed RG; ephemeral managed-RG
+// resources routinely appear as cost-only stubs), then by_type keyed on the ARM type
+// parsed from the id, then 'unknown'; environment inherits the same way. The node's
+// stored Type is 'cost-only' (its lifecycle class); arm.Type is used ONLY as the
+// by_type lookup key.
 func (s *SyncService) realOwnerStub(resourceID string) model.ResourceNode {
 	arm := model.ParseARMID(resourceID)
 	node := model.ResourceNode{
@@ -240,22 +237,29 @@ func (s *SyncService) realOwnerStub(resourceID string) model.ResourceNode {
 		Type:           "cost-only",
 		SubscriptionID: arm.SubscriptionID,
 		ResourceGroup:  arm.ResourceGroup,
-		Solution:       model.SolutionUnknown,
-		Component:      s.cfg.ComponentMap.Classify("", arm.Type),
-		Environment:    model.EnvironmentUnknown,
 	}
-	model.ApplyManagedRGInheritance(&node, s.managedRGInheritance)
+	s.cfg.Classification.ClassifyNode(&node, nil, arm.Type, s.managedRGInheritance)
 	return node
 }
 
-// reconcileCost sums the period's cost by component and asserts the GRAPH-STORED
-// actual total ties to fetchedTotal (Σ over the fetched cost rows) within
+// deepestLevelName names the dimension of the reconciliation breakdowns: the deepest
+// hierarchy level's tag, or "none" with 0 levels (every owner then logs as 'unknown').
+func (s *SyncService) deepestLevelName() string {
+	levels := s.cfg.Classification.Levels
+	if len(levels) == 0 {
+		return "none"
+	}
+	return levels[len(levels)-1].Tag
+}
+
+// reconcileCost sums the period's cost by the deepest hierarchy level and asserts the
+// GRAPH-STORED actual total ties to fetchedTotal (Σ over the fetched cost rows) within
 // reconcileTolerance(ccy) — the ingestion-conservation gate: every fetched amount must
 // land in the graph exactly once (no row dropped by a key collision, none
-// double-counted). The per-component breakdown is logged sorted desc by amount so it
-// is easy to eyeball; a stored/fetched drift aborts.
+// double-counted). The breakdown is logged sorted desc by amount so it is easy to
+// eyeball; a stored/fetched drift aborts.
 func (s *SyncService) reconcileCost(ctx context.Context, billingPeriod string, fetchedTotal float64, ccy model.Currency, logger zerolog.Logger) error {
-	total, byComponent, err := s.store.SumCost(ctx, billingPeriod)
+	total, byKey, err := s.store.SumCost(ctx, billingPeriod)
 	if err != nil {
 		return fmt.Errorf("summing cost for %s: %w", billingPeriod, err)
 	}
@@ -263,15 +267,17 @@ func (s *SyncService) reconcileCost(ctx context.Context, billingPeriod string, f
 	recon := model.CostReconciliation{
 		BillingPeriod: billingPeriod,
 		Total:         total,
-		ByComponent:   byComponent,
+		ByKey:         byKey,
 	}
+	dimension := s.deepestLevelName()
 	for _, b := range recon.SortedBreakdown() {
 		logger.Info().
 			Str("billing_period", billingPeriod).
-			Str("component", b.Component).
+			Str("dimension", dimension).
+			Str("key", b.Key).
 			Float64("amount", round2(b.Amount)).
 			Float64("pct", round2(b.Percent)).
-			Msg("cost reconciliation: component breakdown")
+			Msg("cost reconciliation: breakdown by deepest hierarchy level")
 	}
 
 	drift := total - fetchedTotal

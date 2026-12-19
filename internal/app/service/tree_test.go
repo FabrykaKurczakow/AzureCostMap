@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/rs/zerolog"
@@ -26,6 +27,24 @@ type fakeTreeReader struct {
 	// is recorded.
 	currency   model.Currency
 	noCurrency bool
+	// hierarchyKeys is what HierarchyKeys returns ([solution component] when nil; set
+	// []string{} for 0 levels); noKeys means no sync recorded any.
+	hierarchyKeys []string
+	noKeys        bool
+}
+
+// defaultKeys is the default hierarchy the fixtures are written against.
+var defaultKeys = []string{"solution", "component"}
+
+func (f *fakeTreeReader) HierarchyKeys(_ context.Context) (keys []string, found bool, err error) {
+	switch {
+	case f.noKeys:
+		return nil, false, f.err
+	case f.hierarchyKeys == nil:
+		return defaultKeys, true, f.err
+	default:
+		return f.hierarchyKeys, true, f.err
+	}
 }
 
 func (f *fakeTreeReader) BillingCurrency(_ context.Context) (model.Currency, bool, error) {
@@ -93,8 +112,8 @@ func newTreeServiceForTest(rows []model.CostRollupRow) *TreeService {
 
 func TestTree_NormalProdPath(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "frontend",
-			Solution: "contoso-app", Environment: "prod", ResourceID: "/r/web1", ResourceName: "web1", Type: "Microsoft.Compute/virtualMachines",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{"contoso-app", "frontend"},
+			Environment: "prod", ResourceID: "/r/web1", ResourceName: "web1", Type: "Microsoft.Compute/virtualMachines",
 			ResourceGroup: "rg-web", Category: model.CategoryCompute, Amount: 100},
 	}
 	svc := newTreeServiceForTest(rows)
@@ -123,11 +142,11 @@ func TestTree_NormalProdPath(t *testing.T) {
 		t.Fatalf("env resource_group = %q, want empty", prod.ResourceGroup)
 	}
 	coreApp := findChild(t, prod, "contoso-app")
-	if coreApp.Level != model.LevelSolution {
+	if coreApp.Level != "solution" {
 		t.Fatalf("contoso-app level = %q", coreApp.Level)
 	}
 	frontend := findChild(t, coreApp, "frontend")
-	if frontend.Level != model.LevelComponent {
+	if frontend.Level != "component" {
 		t.Fatalf("frontend level = %q", frontend.Level)
 	}
 	web1 := findChild(t, frontend, "web1")
@@ -165,9 +184,9 @@ func TestTree_NormalProdPath(t *testing.T) {
 
 func TestTree_ReservationsSyntheticUnderUnknownShared(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "reservations",
-			Solution: model.SolutionShared, Environment: model.EnvironmentUnknown,
-			ResourceID: "synthetic://reservations/sub-prod", ResourceName: "reservations", Type: "synthetic",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{model.GroupShared, model.BucketReservations},
+			Environment: model.EnvironmentUnknown,
+			ResourceID:  "synthetic://reservations/sub-prod", ResourceName: "reservations", Type: "synthetic",
 			Category: model.CategoryReservation, Amount: 2187.40},
 	}
 	svc := newTreeServiceForTest(rows)
@@ -178,7 +197,7 @@ func TestTree_ReservationsSyntheticUnderUnknownShared(t *testing.T) {
 	}
 	unknownEnv := findChild(t, root, model.EnvironmentUnknown)
 	shared := findChild(t, unknownEnv, "shared")
-	if shared.Level != model.LevelSolution {
+	if shared.Level != "solution" {
 		t.Fatalf("shared level = %q", shared.Level)
 	}
 	comp := findChild(t, shared, "reservations")
@@ -200,9 +219,9 @@ func TestTree_ReservationsSyntheticUnderUnknownShared(t *testing.T) {
 
 func TestTree_UnknownEnvironment(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ExampleEC", SubscriptionID: "sub-ec", Component: "frontend",
-			Solution: "contoso-app", Environment: model.EnvironmentUnknown,
-			ResourceID: "/r/ec1", ResourceName: "ec1", Type: "t", Category: model.CategoryCompute, Amount: 42},
+		{SubscriptionName: "ExampleEC", SubscriptionID: "sub-ec", Hierarchy: []string{"contoso-app", "frontend"},
+			Environment: model.EnvironmentUnknown,
+			ResourceID:  "/r/ec1", ResourceName: "ec1", Type: "t", Category: model.CategoryCompute, Amount: 42},
 	}
 	svc := newTreeServiceForTest(rows)
 
@@ -221,9 +240,9 @@ func TestTree_UnknownEnvironment(t *testing.T) {
 
 func TestTree_UnknownSolution(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "orphan-component",
-			Solution: model.SolutionUnknown, Environment: "prod",
-			ResourceID: "/r/o1", ResourceName: "o1", Type: "t", Category: model.CategoryOther, Amount: 7},
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{model.GroupUnknown, "orphan-component"},
+			Environment: "prod",
+			ResourceID:  "/r/o1", ResourceName: "o1", Type: "t", Category: model.CategoryOther, Amount: 7},
 	}
 	svc := newTreeServiceForTest(rows)
 
@@ -232,8 +251,8 @@ func TestTree_UnknownSolution(t *testing.T) {
 		t.Fatalf("Tree: %v", err)
 	}
 	prod := findChild(t, root, "prod")
-	unknownSol := findChild(t, prod, model.SolutionUnknown)
-	if unknownSol.Level != model.LevelSolution {
+	unknownSol := findChild(t, prod, model.GroupUnknown)
+	if unknownSol.Level != "solution" {
 		t.Fatalf("unknown solution level = %q", unknownSol.Level)
 	}
 	comp := findChild(t, unknownSol, "orphan-component")
@@ -244,9 +263,9 @@ func TestTree_UnknownSolution(t *testing.T) {
 
 func TestTree_M365SyntheticUnderUnknownEnv(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "", SubscriptionID: "", Component: "m365",
-			Solution: model.SolutionShared, Environment: model.EnvironmentUnknown,
-			ResourceID: "synthetic://m365", ResourceName: "m365", Type: "synthetic",
+		{SubscriptionName: "", SubscriptionID: "", Hierarchy: []string{model.GroupShared, model.BucketM365},
+			Environment: model.EnvironmentUnknown,
+			ResourceID:  "synthetic://m365", ResourceName: "m365", Type: "synthetic",
 			Category: model.CategoryOther, Amount: 500},
 	}
 	svc := newTreeServiceForTest(rows)
@@ -273,9 +292,9 @@ func TestTree_M365SyntheticUnderUnknownEnv(t *testing.T) {
 
 func TestTree_ConservationAndPercentages(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ContosoProd", Component: "frontend", Solution: "contoso-app", Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Type: "t", Category: model.CategoryCompute, Amount: 75},
-		{SubscriptionName: "ContosoProd", Component: "frontend", Solution: "contoso-app", Environment: "prod", ResourceID: "/r/b", ResourceName: "b", Type: "t", Category: model.CategoryCompute, Amount: 25},
-		{SubscriptionName: "ExampleDEV", Component: "frontend", Solution: "contoso-app", Environment: "dev", ResourceID: "/r/c", ResourceName: "c", Type: "t", Category: model.CategoryCompute, Amount: 100},
+		{SubscriptionName: "ContosoProd", Hierarchy: []string{"contoso-app", "frontend"}, Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Type: "t", Category: model.CategoryCompute, Amount: 75},
+		{SubscriptionName: "ContosoProd", Hierarchy: []string{"contoso-app", "frontend"}, Environment: "prod", ResourceID: "/r/b", ResourceName: "b", Type: "t", Category: model.CategoryCompute, Amount: 25},
+		{SubscriptionName: "ExampleDEV", Hierarchy: []string{"contoso-app", "frontend"}, Environment: "dev", ResourceID: "/r/c", ResourceName: "c", Type: "t", Category: model.CategoryCompute, Amount: 100},
 	}
 	svc := newTreeServiceForTest(rows)
 
@@ -334,7 +353,7 @@ func TestTree_ConservationAndPercentages(t *testing.T) {
 // sameNameRow is one row of a resource named "dup" in prod/contoso-app/frontend.
 func sameNameRow(id, sku, category string, amount float64) model.CostRollupRow {
 	return model.CostRollupRow{
-		Component: "frontend", Solution: "contoso-app", Environment: "prod",
+		Hierarchy: []string{"contoso-app", "frontend"}, Environment: "prod",
 		ResourceID: id, ResourceName: "dup", Type: "t", SKU: sku, Category: category, Amount: amount,
 	}
 }
@@ -435,32 +454,180 @@ func TestTree_ReaderError(t *testing.T) {
 	}
 }
 
-func TestComponents_FlatDescByAmount(t *testing.T) {
+func TestGroups_FlatDescByAmount(t *testing.T) {
 	rows := []model.CostRollupRow{
-		{SubscriptionName: "ContosoProd", Component: "frontend", Solution: "contoso-app", Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Category: model.CategoryCompute, Amount: 30},
-		{SubscriptionName: "ExampleDEV", Component: "frontend", Solution: "contoso-app", Environment: "dev", ResourceID: "/r/b", ResourceName: "b", Category: model.CategoryCompute, Amount: 20},
-		{SubscriptionName: "ContosoProd", Component: "reservations", Solution: model.SolutionShared, Environment: "prod", ResourceID: "/r/c", ResourceName: "c", Category: model.CategoryReservation, Amount: 50},
+		{SubscriptionName: "ContosoProd", Hierarchy: []string{"contoso-app", "frontend"}, Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Category: model.CategoryCompute, Amount: 30},
+		{SubscriptionName: "ExampleDEV", Hierarchy: []string{"contoso-app", "frontend"}, Environment: "dev", ResourceID: "/r/b", ResourceName: "b", Category: model.CategoryCompute, Amount: 20},
+		{SubscriptionName: "ContosoProd", Hierarchy: []string{model.GroupShared, model.BucketReservations}, Environment: "prod", ResourceID: "/r/c", ResourceName: "c", Category: model.CategoryReservation, Amount: 50},
+		{SubscriptionName: "ContosoProd", Hierarchy: []string{"media", "api"}, Environment: "prod", ResourceID: "/r/d", ResourceName: "d", Category: model.CategoryCompute, Amount: 10},
 	}
 	svc := newTreeServiceForTest(rows)
 
-	totals, err := svc.Components(context.Background(), "2026-05")
+	tests := []struct {
+		name      string
+		level     string
+		wantLevel string
+		want      []model.GroupTotal
+	}{
+		{"default is the deepest level", "", "component", []model.GroupTotal{
+			{Name: "frontend", Amount: 50}, {Name: "reservations", Amount: 50}, {Name: "api", Amount: 10}}},
+		{"named top level", "solution", "solution", []model.GroupTotal{
+			{Name: "contoso-app", Amount: 50}, {Name: "shared", Amount: 50}, {Name: "media", Amount: 10}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			level, totals, err := svc.Groups(context.Background(), "2026-05", tt.level)
+			if err != nil {
+				t.Fatalf("Groups: %v", err)
+			}
+			if level != tt.wantLevel {
+				t.Fatalf("level = %q, want %q", level, tt.wantLevel)
+			}
+			if len(totals) != len(tt.want) {
+				t.Fatalf("got %+v, want %+v", totals, tt.want)
+			}
+			var sum float64
+			for i, w := range tt.want {
+				// Ties on amount break by name ascending.
+				if totals[i].Name != w.Name || !approx(totals[i].Amount, w.Amount) {
+					t.Fatalf("totals[%d] = %+v, want %s/%v", i, totals[i], w.Name, w.Amount)
+				}
+				if !approx(totals[i].Pct, w.Amount/110*100) {
+					t.Fatalf("%s pct = %v, want %v", w.Name, totals[i].Pct, w.Amount/110*100)
+				}
+				sum += totals[i].Amount
+			}
+			if !approx(sum, 110) {
+				t.Fatalf("Σ groups = %v, want 110", sum)
+			}
+		})
+	}
+}
+
+func TestGroups_Errors(t *testing.T) {
+	row := model.CostRollupRow{Hierarchy: []string{"a", "b"}, Environment: "prod", ResourceID: "/r/a", Category: model.CategoryCompute, Amount: 1}
+	tests := []struct {
+		name   string
+		reader *fakeTreeReader
+		level  string
+		want   error
+	}{
+		{"unknown level", &fakeTreeReader{rows: []model.CostRollupRow{row}}, "team", ErrUnknownLevel},
+		{"fixed tier is not a level", &fakeTreeReader{rows: []model.CostRollupRow{row}}, "environment", ErrUnknownLevel},
+		{"zero levels", &fakeTreeReader{hierarchyKeys: []string{}}, "", ErrNoLevels},
+		{"no keys recorded", &fakeTreeReader{noKeys: true}, "", ErrNoHierarchy},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, _, err := NewTreeService(tt.reader, zerolog.Nop()).Groups(context.Background(), "2026-05", tt.level)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+// TestTree_StaleHierarchyFails: a row whose stored hierarchy has a different length
+// than the recorded keys fails the tree (never padded or truncated), naming the
+// resource; no recorded keys fails with ErrNoHierarchy.
+func TestTree_StaleHierarchyFails(t *testing.T) {
+	stale := model.CostRollupRow{Hierarchy: []string{"contoso-app"}, Environment: "prod", ResourceID: "/r/stale", Category: model.CategoryCompute, Amount: 5}
+	_, err := newTreeServiceForTest([]model.CostRollupRow{stale}).Tree(context.Background(), "2026-05", "EUR")
+	if !errors.Is(err, ErrHierarchyMismatch) || !strings.Contains(err.Error(), "/r/stale") || !strings.Contains(err.Error(), "wipe") {
+		t.Fatalf("Tree err = %v, want ErrHierarchyMismatch naming /r/stale and the wipe fix", err)
+	}
+	_, err = NewTreeService(&fakeTreeReader{noKeys: true}, zerolog.Nop()).Tree(context.Background(), "2026-05", "EUR")
+	if !errors.Is(err, ErrNoHierarchy) {
+		t.Fatalf("Tree err = %v, want ErrNoHierarchy", err)
+	}
+}
+
+// TestTree_TagEqualToBucketMergesWithSynthetic pins accepted behaviour: a real
+// resource tagged with the synthetic path (shared / reservations) lands in the same
+// group node as the reservations synthetic, and the group holds both amounts.
+func TestTree_TagEqualToBucketMergesWithSynthetic(t *testing.T) {
+	rows := []model.CostRollupRow{
+		{Hierarchy: []string{"shared", "reservations"}, Environment: model.EnvironmentUnknown, ResourceID: "/r/tagged", ResourceName: "tagged", Category: model.CategoryCompute, Amount: 10},
+		{Hierarchy: model.SyntheticHierarchy(2, model.BucketReservations), Environment: model.EnvironmentUnknown,
+			ResourceID: "synthetic://reservations/s1", ResourceName: "reservations", Category: model.CategoryReservation, Amount: 30},
+	}
+	root, err := newTreeServiceForTest(rows).Tree(context.Background(), "2026-05", "EUR")
 	if err != nil {
-		t.Fatalf("Components: %v", err)
+		t.Fatalf("Tree: %v", err)
 	}
-	if len(totals) != 2 {
-		t.Fatalf("got %d components, want 2", len(totals))
+	shared := findChild(t, findChild(t, root, model.EnvironmentUnknown), model.GroupShared)
+	if len(shared.Children) != 1 {
+		t.Fatalf("shared has %v, want one merged reservations group", childNames(shared))
 	}
-	// reservations (50) before frontend (50? no — frontend is 30+20=50). Tie → name asc.
-	// reservations vs frontend both 50 → "frontend" < "reservations".
-	if totals[0].Component != "frontend" || !approx(totals[0].Amount, 50) {
-		t.Fatalf("totals[0] = %+v, want frontend/50", totals[0])
+	group := findChild(t, shared, model.BucketReservations)
+	if !approx(group.Amount, 40) || len(group.Children) != 2 {
+		t.Fatalf("reservations group = %v with %d resources, want 40 with 2", group.Amount, len(group.Children))
 	}
-	if totals[1].Component != "reservations" || !approx(totals[1].Amount, 50) {
-		t.Fatalf("totals[1] = %+v, want reservations/50", totals[1])
-	}
-	if !approx(totals[0].Pct, 50) {
-		t.Fatalf("frontend pct = %v, want 50", totals[0].Pct)
-	}
+}
+
+// TestTree_ConfigurableDepth builds a 4-level and a 0-level tree and checks the level
+// names, the path, and conservation: root == Σ rows, each environment == Σ its rows.
+func TestTree_ConfigurableDepth(t *testing.T) {
+	t.Run("four levels", func(t *testing.T) {
+		keys := []string{"bu", "solution", "team", "component"}
+		rows := []model.CostRollupRow{
+			{Hierarchy: []string{"retail", "shop", "web", "frontend"}, Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Category: model.CategoryCompute, Amount: 12.34},
+			{Hierarchy: []string{"retail", "shop", "web", "frontend"}, Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Category: model.CategoryStorage, Amount: 1.66},
+			{Hierarchy: []string{"retail", "shop", "data", "db"}, Environment: "dev", ResourceID: "/r/b", ResourceName: "b", Category: model.CategoryCompute, Amount: 6},
+			{Hierarchy: model.SyntheticHierarchy(4, model.BucketReservations), Environment: model.EnvironmentUnknown, ResourceID: "synthetic://reservations/s", ResourceName: "reservations", Category: model.CategoryReservation, Amount: 80},
+		}
+		svc := NewTreeService(&fakeTreeReader{rows: rows, hierarchyKeys: keys}, zerolog.Nop())
+		root, err := svc.Tree(context.Background(), "2026-05", "EUR")
+		if err != nil {
+			t.Fatalf("Tree: %v", err)
+		}
+		if !approx(root.Amount, 100) {
+			t.Fatalf("root = %v, want 100", root.Amount)
+		}
+		for env, want := range map[string]float64{"prod": 14, "dev": 6, model.EnvironmentUnknown: 80} {
+			if got := findChild(t, root, env).Amount; !approx(got, want) {
+				t.Fatalf("%s = %v, want %v", env, got, want)
+			}
+		}
+		n := findChild(t, root, "prod")
+		for i, name := range []string{"retail", "shop", "web", "frontend"} {
+			n = findChild(t, n, name)
+			if n.Level != keys[i] {
+				t.Fatalf("%s level = %q, want %q", name, n.Level, keys[i])
+			}
+		}
+		if res := findChild(t, n, "a"); res.Level != model.LevelResource || !approx(res.Amount, 14) {
+			t.Fatalf("resource a = %q/%v, want resource/14", res.Level, res.Amount)
+		}
+		syn := findChild(t, root, model.EnvironmentUnknown)
+		for _, name := range []string{"shared", "shared", "shared", "reservations"} {
+			syn = findChild(t, syn, name)
+		}
+		if !approx(syn.Amount, 80) {
+			t.Fatalf("synthetic leaf group = %v, want 80", syn.Amount)
+		}
+	})
+	t.Run("zero levels", func(t *testing.T) {
+		rows := []model.CostRollupRow{
+			{Hierarchy: []string{}, Environment: "prod", ResourceID: "/r/a", ResourceName: "a", Category: model.CategoryCompute, Amount: 30},
+			{Hierarchy: []string{}, Environment: model.EnvironmentUnknown, ResourceID: "synthetic://m365", ResourceName: "m365", Category: model.CategoryOther, Amount: 70},
+		}
+		svc := NewTreeService(&fakeTreeReader{rows: rows, hierarchyKeys: []string{}}, zerolog.Nop())
+		root, err := svc.Tree(context.Background(), "2026-05", "EUR")
+		if err != nil {
+			t.Fatalf("Tree: %v", err)
+		}
+		if !approx(root.Amount, 100) {
+			t.Fatalf("root = %v, want 100", root.Amount)
+		}
+		res := findChild(t, findChild(t, root, "prod"), "a")
+		if res.Level != model.LevelResource || !approx(res.Amount, 30) {
+			t.Fatalf("env child = %q/%v, want the resource directly (30)", res.Level, res.Amount)
+		}
+		if got := findChild(t, root, model.EnvironmentUnknown).Amount; !approx(got, 70) {
+			t.Fatalf("unknown env = %v, want 70", got)
+		}
+	})
 }
 
 // TestTree_CategoryRollup exercises the category leaf tier: a reserved consumer with
@@ -472,20 +639,20 @@ func TestComponents_FlatDescByAmount(t *testing.T) {
 func TestTree_CategoryRollup(t *testing.T) {
 	rows := []model.CostRollupRow{
 		// vm-51 (reserved consumer): three categories, one of them 0.00 EUR.
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "frontend",
-			Solution: "contoso-app", Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{"contoso-app", "frontend"},
+			Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
 			Category: model.CategoryCompute, Amount: 0.00},
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "frontend",
-			Solution: "contoso-app", Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{"contoso-app", "frontend"},
+			Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
 			Category: model.CategoryNetwork, Amount: 131.20},
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "frontend",
-			Solution: "contoso-app", Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{"contoso-app", "frontend"},
+			Environment: "prod", ResourceID: "/r/vm-51", ResourceName: "vm-51", Type: "Microsoft.Compute/virtualMachines",
 			Category: model.CategoryReservation, Amount: 104.75},
 		// reservation-waste synthetic (amortized UnusedReservation) — solution shared,
 		// env unknown.
-		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Component: "reservation-waste",
-			Solution: model.SolutionShared, Environment: model.EnvironmentUnknown,
-			ResourceID: "synthetic://reservation-waste/standard_b4ms", ResourceName: "reservation-waste Standard_B4ms",
+		{SubscriptionName: "ContosoProd", SubscriptionID: "sub-prod", Hierarchy: []string{model.GroupShared, model.BucketReservationWaste},
+			Environment: model.EnvironmentUnknown,
+			ResourceID:  "synthetic://reservation-waste/standard_b4ms", ResourceName: "reservation-waste Standard_B4ms",
 			Type: "synthetic", Category: model.CategoryReservation, Amount: 251.40},
 	}
 	svc := newTreeServiceForTest(rows)
@@ -545,11 +712,11 @@ func TestTree_CategoryRollup(t *testing.T) {
 	// reservation-waste rolls up unknown → shared → reservation-waste → resource → reservation.
 	unknownEnv := findChild(t, root, model.EnvironmentUnknown)
 	shared := findChild(t, unknownEnv, "shared")
-	if shared.Level != model.LevelSolution {
+	if shared.Level != "solution" {
 		t.Fatalf("shared level = %q", shared.Level)
 	}
 	wasteComp := findChild(t, shared, "reservation-waste")
-	if wasteComp.Level != model.LevelComponent {
+	if wasteComp.Level != "component" {
 		t.Fatalf("reservation-waste component level = %q", wasteComp.Level)
 	}
 	wasteRes := findChild(t, wasteComp, "reservation-waste Standard_B4ms")
@@ -571,7 +738,7 @@ func TestTree_CategoryRollup(t *testing.T) {
 // are ordered by all-months EUR even when a single month ranks them differently.
 func TestTrend_TiesToTreeRootAndOrdersEnvironments(t *testing.T) {
 	row := func(env, id string, amount float64) model.CostRollupRow {
-		return model.CostRollupRow{Environment: env, Solution: "s", Component: "c",
+		return model.CostRollupRow{Environment: env, Hierarchy: []string{"s", "c"},
 			ResourceID: id, ResourceName: id, Category: model.CategoryCompute, Amount: amount}
 	}
 	reader := &fakeTreeReader{
@@ -631,7 +798,7 @@ func TestTrend_TiesToTreeRootAndOrdersEnvironments(t *testing.T) {
 // env total, the month total, and the Tree root.
 func TestTrend_ReservationSplit(t *testing.T) {
 	row := func(env, id, cat string, amount float64) model.CostRollupRow {
-		return model.CostRollupRow{Environment: env, Solution: "s", Component: "c",
+		return model.CostRollupRow{Environment: env, Hierarchy: []string{"s", "c"},
 			ResourceID: id, ResourceName: id, Category: cat, Amount: amount}
 	}
 	res, comp, stor := model.CategoryReservation, model.CategoryCompute, model.CategoryStorage
