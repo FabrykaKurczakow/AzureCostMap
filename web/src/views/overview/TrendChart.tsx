@@ -1,16 +1,26 @@
+import { useId } from 'react';
 import { topRoundedPath } from '@/lib/trend';
-import type { BarPart, ChartModel } from '@/lib/trend';
+import type { ChartModel } from '@/lib/trend';
 
 export interface TrendChartProps {
   model: ChartModel;
 }
 
-/** One column part: a rect, or a top-rounded path for the bar's topmost part. */
-function mark(p: BarPart, x: number, w: number, cls?: string, fill?: string): React.JSX.Element {
-  return p.rounded ? (
-    <path className={cls} fill={fill} d={topRoundedPath(x, p.top, w, p.h)} />
+/** The 2 px top edge of every segment; the glow starts under it. */
+const EDGE = 2;
+
+interface Shape {
+  top: number;
+  h: number;
+  rounded: boolean;
+}
+
+/** One column shape: a rect, or a top-rounded path for the column's topmost shape. */
+function mark(s: Shape, x: number, w: number, cls?: string, fill?: string): React.JSX.Element {
+  return s.rounded ? (
+    <path className={cls} fill={fill} d={topRoundedPath(x, s.top, w, s.h)} />
   ) : (
-    <rect className={cls} fill={fill} x={x} y={p.top} width={w} height={p.h} />
+    <rect className={cls} fill={fill} x={x} y={s.top} width={w} height={s.h} />
   );
 }
 
@@ -19,12 +29,14 @@ function mark(p: BarPart, x: number, w: number, cls?: string, fill?: string): Re
  */
 export function TrendChart({ model }: TrendChartProps): React.JSX.Element {
   const { width, height, barW } = model;
+  // One glow gradient per series, not per segment.
+  const glowId = useId();
   return (
     <>
       <div className="trend-legend">
         {model.names.map((name, i) => (
           <span key={name} className="legend-item">
-            <span className={`swatch series-${i + 1}`} aria-hidden="true" />
+            <span className={`swatch swatch-env series-${i + 1}`} aria-hidden="true" />
             <bdi>{name}</bdi>
           </span>
         ))}
@@ -48,16 +60,30 @@ export function TrendChart({ model }: TrendChartProps): React.JSX.Element {
           aria-labelledby="trend-svg-title"
         >
           <title id="trend-svg-title">{model.title}</title>
-          {/* 45° tone-on-tone hatch, drawn over the environment fill. */}
           <defs>
+            {model.names.map((name, i) => (
+              <linearGradient
+                key={name}
+                id={`${glowId}series-${i + 1}`}
+                className={`series-${i + 1}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop className="glow-top" offset="0" />
+                <stop className="glow-end" offset="1" />
+              </linearGradient>
+            ))}
+            {/* 45° light hatch ("\", as the legend's CSS 45deg stripes), drawn over the glow. */}
             <pattern
               id="trend-hatch"
               patternUnits="userSpaceOnUse"
-              width={6}
-              height={6}
-              patternTransform="rotate(45)"
+              width={7}
+              height={7}
+              patternTransform="rotate(-45)"
             >
-              <line className="hatch-line" x1={3} y1={0} x2={3} y2={6} />
+              <line className="hatch-line" x1={3.5} y1={0} x2={3.5} y2={7} />
             </pattern>
           </defs>
           {model.ticks.map((t) => (
@@ -82,24 +108,41 @@ export function TrendChart({ model }: TrendChartProps): React.JSX.Element {
           ))}
           {model.bars.map((b) => (
             <g key={b.month}>
-              {b.parts.map((p) => (
-                <g key={p.key} className={b.est ? 'est' : undefined}>
-                  <title>{p.title}</title>
-                  {mark(p, b.x, barW, `series-${p.slot}`)}
-                  {/* No series class on the overlay: its CSS fill would override the pattern. */}
-                  {p.res && mark(p, b.x, barW, undefined, 'url(#trend-hatch)')}
-                </g>
-              ))}
+              <g className={b.est ? 'col est' : 'col'}>
+                {b.segs.map((s) => (
+                  // The series class sets the edge's fill: the shape drawn first, in full colour.
+                  <g key={s.slot} className={`seg series-${s.slot}`}>
+                    {mark(s, b.x, barW)}
+                    {s.h > EDGE && (
+                      <>
+                        {mark({ ...s, top: s.top + EDGE, h: s.h - EDGE }, b.x, barW, 'tile')}
+                        {mark(
+                          { ...s, top: s.top + EDGE, h: s.h - EDGE },
+                          b.x,
+                          barW,
+                          undefined,
+                          `url(#${glowId}series-${s.slot})`,
+                        )}
+                      </>
+                    )}
+                  </g>
+                ))}
+                {b.parts.map((p) => (
+                  <g key={p.key}>
+                    <title>{p.title}</title>
+                    {/* No class on the overlay: a CSS fill would override the pattern. The
+                        on-demand part is a transparent hit area that carries its tooltip. */}
+                    {mark(p, b.x, barW, undefined, p.res ? 'url(#trend-hatch)' : 'transparent')}
+                  </g>
+                ))}
+              </g>
               {b.outline && (
-                <rect
+                <path
                   className="est-outline"
-                  x={b.x}
-                  y={b.outline.y}
-                  width={barW}
-                  height={b.outline.h}
+                  d={topRoundedPath(b.x, b.outline.y, barW, b.outline.h)}
                 >
                   <title>{b.outline.title}</title>
-                </rect>
+                </path>
               )}
               <text className="total" x={b.cx} y={b.totalY} textAnchor="middle">
                 {b.totalText}

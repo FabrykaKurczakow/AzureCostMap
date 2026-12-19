@@ -88,9 +88,9 @@ export function estimateNote(s: MonthTrend): string {
   return note;
 }
 
-/** A column segment with 4px-rounded top corners, square at the base. */
+/** A column segment with 6px-rounded top corners, square at the base. */
 export function topRoundedPath(x: number, y: number, w: number, h: number): string {
-  const r = Math.min(4, w / 2, h);
+  const r = Math.min(6, w / 2, h);
   return (
     `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}` +
     `H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
@@ -130,11 +130,21 @@ export interface BarPart {
   title: string;
 }
 
+/** One environment segment of a column (its parts together): the glow and top edge span it. */
+export interface BarSeg {
+  slot: number;
+  top: number;
+  h: number;
+  /** The column's topmost segment: rounded top corners. */
+  rounded: boolean;
+}
+
 export interface Bar {
   month: string;
   cx: number;
   x: number;
   est: boolean;
+  segs: BarSeg[];
   parts: BarPart[];
   outline?: { y: number; h: number; title: string };
   totalY: number;
@@ -260,6 +270,12 @@ export function chartModel(body: CostTrend, nowMonth: string): ChartModel {
       cx,
       x,
       est,
+      segs: segs.map((seg, k) => ({
+        slot: seg.si + 1,
+        top: seg.top,
+        h: seg.h,
+        rounded: k === segs.length - 1,
+      })),
       parts,
       outline:
         est && acc > 0

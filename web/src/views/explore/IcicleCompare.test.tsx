@@ -116,11 +116,21 @@ describe('Icicle compare mode', () => {
     expect(block(/^vm-a, /)).toHaveAccessibleName('vm-a, €88.00, +€8.00 (+10.0%)');
     expect(block(/new$/)).toHaveAccessibleName(`${XSS}, €32.00, +€32.00, new`);
     expect(block(/^dev, /)).toHaveAccessibleName('dev, €0.00, −€20.00, gone');
-    expect(block(/^prod, /).querySelector('rect')).toHaveClass('diff-up2');
-    expect(block(/^vm-a, /).querySelector('rect')).toHaveClass('diff-up1');
-    // Gone: the neutral fill (with its outline) plus the hatch, and "gone" as text.
+    expect(block(/^prod, /)).toHaveClass('diff-up2');
+    expect(block(/^vm-a, /)).toHaveClass('diff-up1');
+    // Each band's glow is one shared gradient, referenced by the block.
+    const glow =
+      block(/^prod, /)
+        .querySelector('rect.glow')
+        ?.getAttribute('fill') ?? '';
+    const glowId = /^url\(#(.+)\)$/.exec(glow)?.[1] ?? '';
+    expect(glowId.endsWith('diff-up2')).toBe(true);
+    const gradient = [...panel().querySelectorAll('linearGradient')].find((g) => g.id === glowId);
+    expect(gradient).toHaveClass('diff-up2');
+    expect(panel().querySelectorAll('linearGradient')).toHaveLength(9);
+    // Gone: its own band plus the hatch, and "gone" as text.
     const dev = block(/^dev, /);
-    expect(dev.querySelector('rect')).toHaveClass('neutral');
+    expect(dev).toHaveClass('diff-gone');
     expect(dev.querySelector('rect.hatch')).toHaveAttribute('fill', 'url(#icicle-hatch)');
     expect(panel().querySelector('pattern#icicle-hatch')).not.toBeNull();
     expect(p().getByText('prod · +€40.00')).toBeInTheDocument();

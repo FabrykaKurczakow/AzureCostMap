@@ -222,6 +222,9 @@ describe('labelFits', () => {
   it('estimates 7 px per character', () => {
     expect(labelFits(100, 40, 'abcdefghij')).toBe(true);
     expect(labelFits(60, 40, 'abcdefghij')).toBe(false);
+    // 10 chars × 6 + 8 padding on each side = 76.
+    expect(labelFits(76, 40, 'abcdefghij')).toBe(true);
+    expect(labelFits(75, 40, 'abcdefghij')).toBe(false);
     expect(labelFits(500, 10, 'a')).toBe(false);
   });
 });

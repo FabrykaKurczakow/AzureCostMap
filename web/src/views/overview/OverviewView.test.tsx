@@ -128,20 +128,32 @@ describe('Overview tab (the former Trends tab)', () => {
     ).toBeInTheDocument();
   });
 
-  it('hatch overlay without a series class; only the topmost part of each bar rounded', async () => {
+  it('hatch overlay without a series class; only the topmost segment of each bar rounded', async () => {
     await open();
     const hatches = [...svg().querySelectorAll('[fill="url(#trend-hatch)"]')];
     expect(hatches.length).toBeGreaterThan(0);
     for (const h of hatches) expect(h.getAttribute('class')).toBeNull();
     expect(svg().querySelector('pattern#trend-hatch line.hatch-line')).not.toBeNull();
-    // One top-rounded base path per bar; rounded hatches only when the top part is reservation.
-    expect(svg().querySelectorAll('path[class^="series-"]')).toHaveLength(3);
+    // One glow gradient per series, filling every segment of that series.
+    const grads = [...svg().querySelectorAll('defs linearGradient')];
+    expect(grads.map((g) => g.getAttribute('class'))).toEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `series-${i}`),
+    );
+    const glow1 = `url(#${grads[0]?.id ?? ''})`;
+    const seg1 = [...svg().querySelectorAll('g.seg.series-1')];
+    expect(seg1).toHaveLength(3);
+    for (const s of seg1) expect(s.querySelector(`[fill="${glow1}"]`)).not.toBeNull();
+    // One top-rounded segment per bar: edge shape, tile and glow are paths there.
+    const rounded = [...svg().querySelectorAll('g.seg')].filter((g) =>
+      g.querySelector(':scope > path'),
+    );
+    expect(rounded).toHaveLength(3);
     // 2026-11 prod: reservation at the base (larger y), on-demand above.
     const own = (g: Element): string => g.querySelector(':scope > title')?.textContent ?? '';
     const prod = [...svg().querySelectorAll('g')].filter(
       (g) => own(g).startsWith('prod — ') && own(g).includes('2026-11:'),
     );
-    const ys = prod.map((g) => Number(g.querySelector('.series-1')?.getAttribute('y')));
+    const ys = prod.map((g) => Number(g.querySelector('rect')?.getAttribute('y')));
     expect(prod.map(own)).toEqual([
       'prod — reservation — 2026-11: €2,000.00',
       'prod — on-demand and other — 2026-11: €7,000.00',
@@ -151,12 +163,14 @@ describe('Overview tab (the former Trends tab)', () => {
 
   it('estimate parts faded, dashed outline, verbatim <title> texts', async () => {
     await open();
-    const outlines = svg().querySelectorAll('rect.est-outline');
+    const outlines = svg().querySelectorAll('.est-outline');
     expect(outlines).toHaveLength(1);
     expect(outlines[0]?.querySelector('title')?.textContent).toBe(
       `2026-12 ${NOTE}: €14,500.00; month-to-date actual €1,900.00`,
     );
-    const est = [...svg().querySelectorAll('g.est > title')].map((t) => t.textContent);
+    // The outline sits outside the faded column, so it keeps its full contrast.
+    expect(outlines[0]?.closest('g.est')).toBeNull();
+    const est = [...svg().querySelectorAll('g.est title')].map((t) => t.textContent);
     expect(est.length).toBeGreaterThan(0);
     for (const t of est) expect(t).toContain('; month-to-date actual ');
     expect(est[0]).toBe(
@@ -191,7 +205,7 @@ describe('Overview tab (the former Trends tab)', () => {
   it('no estimate key when no month is an estimate', async () => {
     await open({ ...TREND, series: TREND.series.slice(0, 2) });
     expect(within(panel()).queryByText('Faded, dashed outline = full-month estimate')).toBeNull();
-    expect(svg().querySelector('rect.est-outline')).toBeNull();
+    expect(svg().querySelector('.est-outline')).toBeNull();
     expect(svg().querySelector('g.est')).toBeNull();
   });
 

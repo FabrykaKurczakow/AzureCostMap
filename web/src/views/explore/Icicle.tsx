@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { fmtCount, fmtMoney } from '@/lib/format';
-import { fillClass, icicleLayout, LAYOUT_WIDTH, negativeNote } from '@/lib/icicle';
+import { fillClass, icicleLayout, LABEL_PAD, LAYOUT_WIDTH, negativeNote } from '@/lib/icicle';
 import type { Block } from '@/lib/icicle';
+import { DIFF_STEPS } from '@/lib/icicleDiff';
 import type { GenericNode } from '@/lib/treeAdapter';
 import { untrackedLabel } from '@/lib/untracked';
 import { DetailPanel } from '@/views/explore/DetailPanel';
@@ -10,6 +11,8 @@ import { HoverCard } from '@/views/explore/HoverCard';
 import { LevelTable } from '@/views/explore/LevelTable';
 import { requestFocus, takeFocus } from '@/views/explore/pendingFocus';
 import { WhatMoved } from '@/views/explore/WhatMoved';
+
+const SERIES_BANDS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `series-${i}`);
 
 export interface IcicleProps {
   /** The focus node: the icicle's root block. */
@@ -67,6 +70,9 @@ export function Icicle({
   const setSelectedId = onSelect;
   const [card, setCard] = useState<{ id: string; keyboard: boolean } | null>(null);
   const refs = useRef(new Map<string, SVGGElement>());
+  // One glow gradient per band, not per block (the live tree has ~3,900 nodes).
+  const glowId = useId();
+  const bands = compare ? DIFF_STEPS.map((s) => `diff-${s.step}`) : SERIES_BANDS;
 
   const rootBlock = model.blocks[0] ?? null;
   const byId = new Map(model.blocks.map((b) => [b.id, b]));
@@ -120,8 +126,22 @@ export function Icicle({
               aria-label={`Icicle of ${root.name}`}
               role="group"
             >
-              {compare && (
-                <defs>
+              <defs>
+                {bands.map((band) => (
+                  <linearGradient
+                    key={band}
+                    id={`${glowId}${band}`}
+                    className={band}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop className="glow-top" offset="0" />
+                    <stop className="glow-end" offset="0.9" />
+                  </linearGradient>
+                ))}
+                {compare && (
                   <pattern
                     id="icicle-hatch"
                     width="6"
@@ -131,10 +151,17 @@ export function Icicle({
                   >
                     <line className="diff-hatch-line" x1="0" y1="0" x2="0" y2="6" />
                   </pattern>
-                </defs>
-              )}
+                )}
+              </defs>
               {model.blocks.map((b) => {
                 const fill = fillClass(b, seriesNames);
+                // The drawn tile: inset 1 unit for a 2-unit gap, never under 1 unit wide.
+                const tw = Math.max(1, b.w - 2);
+                const tx = b.x + (b.w - tw) / 2;
+                const ty = b.y + 1;
+                const th = Math.max(1, b.h - 2);
+                const rx = tw < 8 ? 1 : 4;
+                const tile = { x: tx, y: ty, width: tw, height: th, rx };
                 return (
                   <g
                     key={b.id}
@@ -149,7 +176,7 @@ export function Icicle({
                     role="button"
                     aria-label={b.ariaLabel}
                     tabIndex={b === selected ? 0 : -1}
-                    className={b === selected ? 'blk selected' : 'blk'}
+                    className={`blk ${fill}${b === selected ? ' selected' : ''}`}
                     onClick={() => setSelectedId(b.id)}
                     onDoubleClick={() => zoom(b)}
                     onKeyDown={(e) => onKeyDown(e, b)}
@@ -161,45 +188,54 @@ export function Icicle({
                     onMouseEnter={() => setCard({ id: b.id, keyboard: false })}
                     onMouseLeave={() => setCard((c) => (c?.id === b.id ? null : c))}
                   >
-                    <rect className={fill} x={b.x} y={b.y} width={b.w} height={b.h} />
+                    <rect className="tile" {...tile} />
+                    {fill !== 'neutral' && (
+                      <rect className="glow" fill={`url(#${glowId}${fill})`} {...tile} />
+                    )}
                     {b.diff?.step === 'gone' && (
+                      <rect className="hatch" fill="url(#icicle-hatch)" {...tile} />
+                    )}
+                    {fill !== 'neutral' && (
                       <rect
-                        className="hatch"
-                        fill="url(#icicle-hatch)"
-                        x={b.x}
-                        y={b.y}
-                        width={b.w}
-                        height={b.h}
+                        className="edge"
+                        x={tx + rx / 2}
+                        y={ty}
+                        width={tw - rx}
+                        height={Math.min(2, th)}
+                        rx="1"
                       />
                     )}
                     {b.kind === 'smaller' && (
-                      <line className="dotted" x1={b.x} x2={b.x + b.w} y1={b.y + 1} y2={b.y + 1} />
+                      <line className="dotted" x1={tx} x2={tx + tw} y1={ty} y2={ty} />
                     )}
                     {b.label !== null && (
                       <text
-                        className={fill === 'neutral' ? 'lbl light' : 'lbl'}
-                        x={b.x + 4}
+                        className="lbl"
+                        x={b.x + LABEL_PAD}
                         y={b.y + b.h / 2}
                         dominantBaseline="middle"
                       >
                         {b.label}
                       </text>
                     )}
+                    {/* Inside the tile: the 1.5 px white ring on its edge, then the 1 px --bg line. */}
                     {b === selected && (
                       <>
                         <rect
                           className="ring-outer"
-                          x={b.x + 2.25}
-                          y={b.y + 2.25}
-                          width={Math.max(0, b.w - 4.5)}
-                          height={Math.max(0, b.h - 4.5)}
+                          x={tx + 0.75}
+                          y={ty + 0.75}
+                          width={Math.max(0, tw - 1.5)}
+                          height={Math.max(0, th - 1.5)}
+                          rx={Math.max(0, rx - 0.75)}
                         />
                         <rect
                           className="ring-inner"
-                          x={b.x + 4}
-                          y={b.y + 4}
-                          width={Math.max(0, b.w - 8)}
-                          height={Math.max(0, b.h - 8)}
+                          x={tx + 2}
+                          y={ty + 2}
+                          width={Math.max(0, tw - 4)}
+                          height={Math.max(0, th - 4)}
+                          rx={Math.max(0, rx - 2)}
                         />
                       </>
                     )}

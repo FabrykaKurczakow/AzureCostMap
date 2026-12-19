@@ -45,18 +45,38 @@ function blend(fg: string, alpha: number, bg: string): number[] {
 const SURFACES = ['bg', 'panel', 'row-hover'];
 const TEXT = ['text', 'muted', 'accent', 'error', 'warn', 'separate', 'zero'];
 const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `series-${i}`);
-const DIFF = [
-  'diff-up1',
-  'diff-up2',
-  'diff-up3',
-  'diff-down1',
-  'diff-down2',
-  'diff-down3',
-  'diff-new',
-];
+const DIFF = ['up1', 'up2', 'up3', 'same', 'down1', 'down2', 'down3', 'new', 'gone'];
 const AMBER = [1, 2, 3, 4, 5].map((i) => `amber-${i}`);
-/** Every chart fill that carries a dark --bg label. */
-const FILLS = [...SERIES, ...DIFF, ...AMBER];
+/** Every chart fill that is (or once was) a solid fill under a dark --bg label. */
+const FILLS = [...SERIES, ...AMBER];
+
+/** A number from a CSS rule, e.g. `num(/\.icicle \.edge\s*\{[^}]*fill-opacity:\s*([\d.]+)/)`. */
+function num(re: RegExp): number {
+  const v = Number(re.exec(CSS)?.[1]);
+  if (!(v > 0)) throw new Error(`no match for ${re}`);
+  return v;
+}
+/** Icicle bands: [colour token, top-of-glow opacity]; month mode's series use the .icicle default. */
+const BANDS: [string, number][] = [
+  ...DIFF.map((s): [string, number] => [
+    `diff-${s}`,
+    num(new RegExp(`\\.diff-${s}\\s*\\{[^}]*--glow:\\s*([\\d.]+)`)),
+  ]),
+  ...SERIES.map((s): [string, number] => [s, num(/\.icicle\s*\{\s*--glow:\s*([\d.]+)/)]),
+];
+/**
+ * Label positions as a fraction of the drawn tile (38 of the 40-unit row): its centre, and the
+ * glyph tops (half the .icicle .lbl font size above the centre, 14/38 at 10 px). The glow fades
+ * out at 0.9.
+ */
+const LABEL_CENTRE = 0.5;
+const GLYPH_TOP = (19 - num(/\.icicle \.lbl\s*\{[^}]*font-size:\s*([\d.]+)px/) / 2) / 38;
+function glowOnTile(band: string, top: number, at: number): number[] {
+  return blend(band, top * Math.max(0, 1 - at / 0.9), 'tile');
+}
+const HOVER = num(/\.icicle \.blk:hover\s*\{\s*filter:\s*brightness\(([\d.]+)\)/);
+/** CSS brightness(k): each channel times k, clamped. */
+const bright = (c: number[]): number[] => c.map((v) => Math.min(255, Math.round(v * HOVER)));
 
 describe('palette contrast (global.css)', () => {
   it('parses the palette', () => {
@@ -106,6 +126,34 @@ describe('palette contrast (global.css)', () => {
     expect(ratio('select-ring', 'bg')).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(BANDS)(
+    'icicle --%s at glow %s: --text label ≥ 4.5:1 at its centre, glyph tops and on hover',
+    (band, top) => {
+      const text = rgb(hex('text'));
+      const center = glowOnTile(band, top, LABEL_CENTRE);
+      const glyphTop = glowOnTile(band, top, GLYPH_TOP);
+      expect(ratioRgb(text, center)).toBeGreaterThanOrEqual(4.5);
+      expect(ratioRgb(text, glyphTop)).toBeGreaterThanOrEqual(4.5);
+      expect(ratioRgb(bright(text), bright(glyphTop))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(BANDS)(
+    'icicle --%s: the top edge is ≥ 3:1 on --bg; the ring shows on the glow',
+    (b, top) => {
+      const edge = num(/\.icicle \.edge\s*\{[^}]*fill-opacity:\s*([\d.]+)/);
+      expect(ratioRgb(blend(b, edge, 'tile'), rgb(hex('bg')))).toBeGreaterThanOrEqual(3);
+      const white = rgb(hex('select-ring'));
+      expect(ratioRgb(white, glowOnTile(b, top, 0))).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('the icicle tile: --text 12.91 on it, a --muted outline ≥ 3:1 on it (neutral blocks)', () => {
+    expect(Number(ratio('text', 'tile').toFixed(2))).toBe(12.91);
+    expect(ratio('muted', 'tile')).toBeGreaterThanOrEqual(3);
+    expect(ratio('muted', 'bg')).toBeGreaterThanOrEqual(3);
+  });
+
   it('estimate bars: the faded series fill stays ≥ 3:1 on --bg (was 2.09 at opacity 0.5)', () => {
     const m = /\.trend-chart g\.est\s*\{\s*opacity:\s*([\d.]+)/.exec(CSS);
     const alpha = Number(m?.[1]);
@@ -113,6 +161,27 @@ describe('palette contrast (global.css)', () => {
     for (const s of SERIES)
       expect(ratioRgb(blend(s, alpha, 'bg'), rgb(hex('bg')))).toBeGreaterThanOrEqual(3);
   });
+
+  it.each(SERIES)(
+    'trend --%s segment: the top edge is ≥ 3:1 on --bg; the hatch shows over the glow',
+    (s) => {
+      // The edge is the full series colour against the --bg gap or the page above the column.
+      expect(ratio(s, 'bg')).toBeGreaterThanOrEqual(3);
+      const top = num(/\.trend-chart \.glow-top\s*\{[^}]*stop-opacity:\s*([\d.]+)/);
+      const end = num(/\.trend-chart \.glow-end\s*\{[^}]*stop-opacity:\s*([\d.]+)/);
+      const line = num(/\.trend-chart \.hatch-line\s*\{[^}]*stroke-opacity:\s*([\d.]+)/);
+      const white = rgb(hex('hatch-light'));
+      const hatchOn = (alpha: number): number => {
+        const glow = blend(s, alpha, 'tile');
+        const l = white.map((c, i) => Math.round(c * line + (glow[i] ?? 0) * (1 - line)));
+        return ratioRgb(l, glow);
+      };
+      // The hatch sits at the segment's base (reservation first), where the glow is dimmest:
+      // 2.11-2.16 there, 1.39-1.49 at a segment's top. Decorative texture; the table is the twin.
+      expect(hatchOn(end)).toBeGreaterThanOrEqual(2);
+      expect(hatchOn(top)).toBeGreaterThan(1.3);
+    },
+  );
 
   it('the "Low use" chip is --accent text (≥ 4.5:1 on every surface), a tone apart from "stale"', () => {
     const color = (sel: string): string | undefined =>
