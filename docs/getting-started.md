@@ -348,7 +348,7 @@ spend.
 `No cost data synced yet — run azurecostmap sync --month YYYY-MM`, and the API's money routes
 answer `404`. A sync without `--month` loads only the inventory.
 
-**"no complete month synced".** `/api/tree` and `/api/components` without `?month=` (and the MCP
+**"no complete month synced".** `/api/tree` and `/api/groups` without `?month=` (and the MCP
 tools without `month`) answer `404` with this message when no complete month is stored, which
 includes an empty graph. See [Integrations](integrations.md#month-parameter).
 

@@ -22,9 +22,17 @@ money routes answer:
 404 {"error": "no billing currency recorded: run sync --month YYYY-MM", "code": "no_cost_data"}
 ```
 
-The exception is `/api/tree` and `/api/components` called without `month`: they resolve the month
+The exception is `/api/tree` and `/api/groups` called without `month`: they resolve the month
 first, so on an empty graph they answer `404 {"error": "no complete month synced"}` without a
 `code`.
+
+`/api/tree` and `/api/groups` read the hierarchy level names the graph records. With none recorded
+they answer `409 {"error": "no hierarchy recorded; re-sync"}`. When the graph holds a resource whose
+stored hierarchy does not match them (it was synced with another hierarchy) they answer
+`409 {"error": "hierarchy mismatch: the graph holds data from a different hierarchy; wipe and re-sync"}`;
+the resource and the values are logged at error level, not returned. See
+[Tagging](tagging.md#changing-the-hierarchy). The MCP tools `cost_tree` and `cost_groups` return the
+same messages as tool errors.
 
 Errors always have the shape `{"error": "..."}`. Internal details are logged, never returned.
 
@@ -39,8 +47,8 @@ answers `400`.
 
 | Route | Parameters | Returns |
 |---|---|---|
-| `/api/tree` | `month` | The cost tree for a month: tenant > environment > solution > component > resource > category > meter. Each node has `name`, `level`, `amount` and `pct` (share of its parent). Resource nodes add `type`, `resource_group`, `id` (resource id) and `sku`. A resource whose spend is not on a current resource adds `untracked` (`deleted`, `bill-only` or `purchase`) and `original_type`. |
-| `/api/components` | `month` | Cost per component, largest first: `components: [{component, amount, pct}]`. |
+| `/api/tree` | `month` | The cost tree for a month: tenant > environment > the configured hierarchy levels (by default solution > component) > resource > category > meter. Each node has `name`, `level`, `amount` and `pct` (share of its parent); a hierarchy node's `level` is its tag key. Resource nodes add `type`, `resource_group`, `id` (resource id) and `sku`. A resource whose spend is not on a current resource adds `untracked` (`deleted`, `bill-only` or `purchase`) and `original_type`. |
+| `/api/groups` | `month`, `level` | Cost per value of one hierarchy level, largest first (ties by name): `{billing_currency, level, groups: [{name, amount, pct}]}`. `level` is a hierarchy tag key and defaults to the deepest level. An unknown level, or a hierarchy with no levels, answers `400`. |
 | `/api/trend` | none | Amortized cost per environment for every synced month: `environments`, and `series: [{month, total_amount, reservation_amount, by_environment, by_environment_reservation_amount, estimate?}]`. `estimate` is present only for a month that was still in progress at its last sync. |
 | `/api/budget` | none | Suggested budget for the month after the newest complete month, per environment and in total: the reservation part (active orders), a smoothed on-demand forecast with its error band, the suggestion with headroom, the in-progress month's estimate and a back-test. |
 | `/api/recommendations` | `kind`, `subscription`, `include_stale` | Findings, optionally filtered by kind and subscription. |
@@ -104,18 +112,21 @@ examined, flagged and skipped (with reasons).
 | Tool | Input | Same JSON as |
 |---|---|---|
 | `cost_trend` | none | `/api/trend` |
-| `cost_components` | `month?` | `/api/components` |
-| `cost_tree` | `month?`, `depth?`, `environment?`, `solution?` | `/api/tree`, cut below `depth` |
+| `cost_groups` | `month?`, `level?` | `/api/groups` |
+| `cost_tree` | `month?`, `depth?`, `environment?`, `level?`, `name?` | `/api/tree`, cut below `depth` |
 | `findings` | `subscription?`, `include_stale?` | `/api/recommendations/unified` |
 | `graph_neighbourhood` | `month?`, `ref`, `limit?` | `/api/graph` |
 | `budget_suggestion` | none | `/api/budget` |
 | `changes_since_last_sync` | none | `/api/changes` |
 
 - `month` defaults to the newest complete month.
-- `cost_tree.depth` is one of `tenant`, `environment`, `solution`, `component` (default),
-  `resource`, `category` or `meter`. The full tree of a large estate is too big for a model's
-  context, so pair `resource` or deeper with an `environment` or `solution` filter. Amounts are
-  always the node's full figures, never recomputed for the filtered view.
+- `cost_tree.depth` is one of `tenant`, `environment`, a hierarchy level's tag key, `resource`,
+  `category` or `meter`. It defaults to the deepest hierarchy level (`environment` with no
+  levels). The full tree of a large estate is too big for a model's context, so pair `resource`
+  or deeper with a filter. `environment` keeps one environment; `level` with `name` (set both or
+  neither) keeps the nodes of that hierarchy level with that exact name, and needs a depth at that
+  level or deeper. Amounts are always the node's full figures, never recomputed for the filtered
+  view.
 - `graph_neighbourhood.ref` is `<kind>:<key>` as for `/api/graph`; an empty string or `tenant:`
   means the tenant. `limit` is 1–200, default 50.
 

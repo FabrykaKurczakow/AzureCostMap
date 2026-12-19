@@ -26,10 +26,14 @@ file is **not a conformant FOCUS dataset**; do not present it as one.
 - **Strict mapping.** A line whose currency is not the billing currency, or whose charge type,
   category, pricing category, commitment type or owner is outside the known mapping, fails the whole
   export with an error naming the value and the line.
+- **Hierarchy check.** The hierarchy level columns come from the hierarchy the graph records.
+  With none recorded, or when a cost line's resource has a stored hierarchy that does not match it
+  (the graph holds data synced with another hierarchy), `export` refuses with an error naming the
+  line and the resource; see [Tagging](tagging.md#changing-the-hierarchy).
 - **No invoice tie-out.** The self-checks compare the file with the graph. Each sync already checks
   the stored month against the total Cost Management returned.
 - **Spreadsheet formula injection.** A free-text cell (`ResourceName`, `SubAccountName`, `Tags`,
-  `x_Environment`, `x_Solution`, `x_Component`) that starts with `=`, `+`, `-`, `@`, a tab or a
+  `x_Environment` and every hierarchy level column) that starts with `=`, `+`, `-`, `@`, a tab or a
   carriage return is written with a leading `'`, so a spreadsheet shows it as text instead of running it as a
   formula. Amounts and timestamps are not prefixed. A tool that reads the file as data sees the
   `'` as part of the value; strip it if you need the original text.
@@ -60,7 +64,7 @@ file is **not a conformant FOCUS dataset**; do not present it as one.
 | `ChargeDescription` | The charge type and service category, for example `Usage (Compute)` or `Unused reservation, amortized from the reservation purchase (Management and Governance)` |
 | `ServiceProviderName`, `HostProviderName` | `Microsoft` on every row |
 | `Tags` | The resource's Azure tags as a JSON object, as stored at the last sync. Empty for resources seen only in the bill and for synthetic owners. |
-| `x_Environment`, `x_Solution`, `x_Component` | AzureCostMap's grouping (see [Tagging](tagging.md)) |
+| `x_Environment`, then one column per hierarchy level | AzureCostMap's grouping (see [Tagging](tagging.md)). A level's column is `x_` plus its tag key, with every character outside `A-Z`, `a-z`, `0-9` and `_` replaced by `_` and the first letter upper-cased: the default hierarchy gives `x_Solution`, `x_Component`; a `team-name` level gives `x_Team_name`. The levels come from the last sync, in hierarchy order; with no levels the file ends at `x_Environment`. |
 
 An empty cell is a null value.
 
