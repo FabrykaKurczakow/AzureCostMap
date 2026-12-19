@@ -24,17 +24,17 @@ export interface DiffInfo {
   step: DiffStep;
 }
 
-/** The diverging scale in legend order: fill class (global.css `--diff-*`), label tone, text. */
-export const DIFF_STEPS: readonly { step: DiffStep; light: boolean; text: string }[] = [
-  { step: 'up3', light: false, text: 'grew > 50%' },
-  { step: 'up2', light: false, text: 'grew 10–50%' },
-  { step: 'up1', light: false, text: 'grew 1–10%' },
-  { step: 'same', light: true, text: 'no change (within ±1%)' },
-  { step: 'down1', light: false, text: 'shrank 1–10%' },
-  { step: 'down2', light: false, text: 'shrank 10–50%' },
-  { step: 'down3', light: false, text: 'shrank > 50%' },
-  { step: 'new', light: false, text: 'new' },
-  { step: 'gone', light: true, text: 'gone' },
+/** The diverging scale in legend order: band class `diff-<step>` (global.css `--diff-*`), text. */
+export const DIFF_STEPS: readonly { step: DiffStep; text: string }[] = [
+  { step: 'up3', text: 'grew > 50%' },
+  { step: 'up2', text: 'grew 10–50%' },
+  { step: 'up1', text: 'grew 1–10%' },
+  { step: 'same', text: 'no change (within ±1%)' },
+  { step: 'down1', text: 'shrank 1–10%' },
+  { step: 'down2', text: 'shrank 10–50%' },
+  { step: 'down3', text: 'shrank > 50%' },
+  { step: 'new', text: 'new' },
+  { step: 'gone', text: 'gone' },
 ];
 
 const fin = (v: number): number => (Number.isFinite(v) ? v : 0);

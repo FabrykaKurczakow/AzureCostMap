@@ -41,23 +41,35 @@
   --series-6: #0aac23; /* 6.12 */
   --series-7: #9887ef; /* 6.21 */
   --series-8: #eb6263; /* 5.69 */
-  /* Icicle labels on .series-N: dark --bg (#0f1419) text, so each ratio equals the series
-     ratio above (5.00-6.71). */
-  /* Neutral block (root without an environment, "N smaller"): 1.93 on --bg, fails 1.4.11
-     alone, so it carries a 1 px --muted outline (6.22 on --bg; 3.22 on the fill). Label:
-     --text, 7.00 on it. */
+  /* Trend reservation hatch lines, drawn at 0.24 over the glow (ratios at .hatch-line). */
+  --hatch-light: #ffffff;
+  /* Graph legend zero/negative step: 1.93 on --bg, fails 1.4.11 alone, so it carries a 1 px
+     --muted outline (6.22 on --bg; 3.22 on the fill). --text on it 7.00. */
   --neutral-fill: #3a4656;
-  /* Icicle compare: label --bg (#0f1419) on each fill, WCAG 2.x. "No
-     change" and "gone" use --neutral-fill with the --text label (7.00) and the --muted outline. */
-  --diff-up1: #f5b49a; /* 10.47 */
-  --diff-up2: #f0845f; /* 7.20 */
-  --diff-up3: #e8503a; /* 4.97 */
-  --diff-down1: #9cc4f0; /* 10.20 */
-  --diff-down2: #5fa2ee; /* 6.95 */
-  --diff-down3: #3b86e0; /* 5.00 */
-  --diff-new: #c9b2f5; /* 9.85 */
-  /* "Gone" 45° hatch lines over --neutral-fill: --text on the line 5.29, so the label keeps
-     >= 4.5:1 where it crosses one (decorative: 1.32 on the fill; "gone" is also text). */
+  /* Icicle block: a --tile base, a 1 px band outline at 0.55, a 2 px top edge at 0.95 and a
+     vertical glow from the band at its top opacity (--glow, the .diff-* rules and .icicle) to
+     transparent at 90% of the height. Labels are --text (12.91 on the bare tile). The tile is
+     1.05 on --bg, so the top edge carries the block edge (1.4.11, >= 3:1 on --bg for every band).
+     A neutral block (root without an environment, "N smaller") is the tile with a --muted
+     outline: 6.22 on --bg, 5.94 on the tile. */
+  --tile: #121922; /* 1.05 */
+  /* Compare bands, and month mode's .series-N at --glow 0.6. Per band: on --bg; then --text on
+     the glow at the label centre / under the glyph tops / under the glyph tops on hover
+     (brightness 1.2), for the 10 px label; then the top edge on --bg.
+     series-1..8: label 8.37-9.34 / 7.01-8.11 / 7.74-9.19; edge 4.62-6.15. */
+  --diff-up1: #ffa31a; /* 9.26; glow 0.56: label 7.82 / 6.34 / 6.87; edge 8.45 */
+  --diff-up2: #ff4a1c; /* 5.51; glow 0.68: label 8.72 / 7.31 / 8.07; edge 5.07 */
+  --diff-up3: #ff1f70; /* 5.01; glow 0.80: label 8.56 / 6.95 / 7.57; edge 4.60 */
+  --diff-same: #3d9bff; /* 6.46; glow 0.60: label 8.26 / 6.97 / 7.68; edge 5.99 */
+  --diff-down1: #12d1c0; /* 9.61; glow 0.56: label 7.58 / 6.16 / 6.62; edge 8.80 */
+  /* down2 / down3 glow at 0.61 / 0.75, not 0.68 / 0.80: at those, the glyph-top label ratio
+     was 4.00 / 4.19 (measured for the earlier 12 px label). */
+  --diff-down2: #b5ec1e; /* 13.21; glow 0.61: label 6.30 / 4.80 / 4.98; edge 11.96 */
+  --diff-down3: #2fd34f; /* 9.30; glow 0.75: label 6.24 / 4.77 / 4.95; edge 8.53 */
+  --diff-new: #a855f7; /* 4.68; glow 0.76: label 8.35 / 6.97 / 7.68; edge 4.35 */
+  --diff-gone: #64748b; /* 3.89; glow 0.24: label 11.58 / 11.14 / 13.73; edge 3.63 */
+  /* "Gone" 45° hatch lines over its glow: --text on the line 5.29, so the label keeps
+     >= 4.5:1 where it crosses one (decorative; "gone" is also text). */
   --diff-hatch: #4b5869;
   /* Node graph: 5 amber steps over share of parent amount, measured against
      a --bg (#0f1419) label; node labels themselves sit on --bg in --text (13.52). */
@@ -551,36 +563,44 @@ button.twisty:focus-visible {
 
 /* ---- Trends panel ---- */
 /* Categorical slots in fixed order: the dark-mode steps of the dataviz reference
-   palette (--series-1..8, ratios in :root). */
+   palette (--series-1..8, ratios in :root). --band feeds the glow gradients and swatches. */
 .series-1 {
+  --band: var(--series-1);
   fill: var(--series-1);
   background: var(--series-1);
 }
 .series-2 {
+  --band: var(--series-2);
   fill: var(--series-2);
   background: var(--series-2);
 }
 .series-3 {
+  --band: var(--series-3);
   fill: var(--series-3);
   background: var(--series-3);
 }
 .series-4 {
+  --band: var(--series-4);
   fill: var(--series-4);
   background: var(--series-4);
 }
 .series-5 {
+  --band: var(--series-5);
   fill: var(--series-5);
   background: var(--series-5);
 }
 .series-6 {
+  --band: var(--series-6);
   fill: var(--series-6);
   background: var(--series-6);
 }
 .series-7 {
+  --band: var(--series-7);
   fill: var(--series-7);
   background: var(--series-7);
 }
 .series-8 {
+  --band: var(--series-8);
   fill: var(--series-8);
   background: var(--series-8);
 }
@@ -603,15 +623,31 @@ button.twisty:focus-visible {
   height: 10px;
   border-radius: 2px;
 }
-/* Neutral key for the reservation hatch (same 45° direction as the SVG pattern). */
+/* Trend legend keys: the series fading to 30% under a 2 px top edge, the light hatch, the
+   dashed estimate outline. */
+.trend-legend .swatch {
+  box-sizing: border-box;
+  width: 16px;
+  height: 14px;
+  border-radius: 3px;
+}
+.trend-legend .swatch-env {
+  border-top: 2px solid var(--band);
+  background: linear-gradient(var(--band), color-mix(in srgb, var(--band) 30%, transparent));
+}
 .swatch-hatch {
-  background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, var(--bg) 2px 4px);
-  outline: 1px solid var(--muted);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--hatch-light) 45%, transparent) 0 2px,
+      transparent 2px 6px
+    ),
+    var(--guide);
 }
 
 .swatch-est {
   background: transparent;
-  outline: 1.5px dashed var(--text);
+  border: 1.5px dashed var(--text);
   opacity: 0.8;
 }
 
@@ -640,12 +676,39 @@ button.twisty:focus-visible {
   font-size: 11px;
   font-weight: 600;
 }
-.trend-chart .hatch-line {
-  stroke: var(--bg);
-  stroke-width: 2;
-  stroke-opacity: 0.55;
+/* Column segment: the series shape (its top 2 px are the edge), then a --tile base and the
+   series glow from 0.85 to 0.22 below the edge. The tile is 1.05 on --bg, so the edge carries
+   the segment boundary: the series ratio on --bg, 5.00-6.71 (3.28-4.26 in an estimate). */
+.trend-chart .tile {
+  fill: var(--tile);
 }
-/* Estimated (in-progress) month: faded fill plus a dashed outline, so it is told
+.trend-chart .glow-top {
+  stop-color: var(--band);
+  stop-opacity: 0.85;
+}
+.trend-chart .glow-end {
+  stop-color: var(--band);
+  stop-opacity: 0.22;
+}
+.trend-chart .col {
+  transition: filter 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trend-chart .col {
+    transition: none;
+  }
+}
+.trend-chart .col:hover {
+  filter: brightness(1.25);
+}
+/* Reservation hatch over the glow: light lines, 1.39-1.49 against the glow at a segment's top,
+   2.11-2.16 at its base (decorative texture; the table lists every reservation amount). */
+.trend-chart .hatch-line {
+  stroke: var(--hatch-light);
+  stroke-width: 2;
+  stroke-opacity: 0.24;
+}
+/* Estimated (in-progress) month: faded column plus a dashed outline, so it is told
    apart from actuals by shape, not colour alone. */
 .trend-chart g.est {
   opacity: 0.75; /* series blends 3.28-4.26 on --bg (WCAG 1.4.11) */
@@ -1647,41 +1710,117 @@ button.twisty:focus-visible {
   width: 100%;
   height: auto;
 }
+/* Block bands: --band is the colour, --glow the glow's top opacity. Set on each block and on its
+   band's <linearGradient>, whose stops inherit them. Ratios at the --diff-* variables. */
+.icicle {
+  --glow: 0.6;
+}
+.icicle .series-1 {
+  --band: var(--series-1);
+}
+.icicle .series-2 {
+  --band: var(--series-2);
+}
+.icicle .series-3 {
+  --band: var(--series-3);
+}
+.icicle .series-4 {
+  --band: var(--series-4);
+}
+.icicle .series-5 {
+  --band: var(--series-5);
+}
+.icicle .series-6 {
+  --band: var(--series-6);
+}
+.icicle .series-7 {
+  --band: var(--series-7);
+}
+.icicle .series-8 {
+  --band: var(--series-8);
+}
+.icicle .neutral {
+  --band: var(--muted);
+}
+.diff-up1 {
+  --band: var(--diff-up1);
+  --glow: 0.56;
+}
+.diff-up2 {
+  --band: var(--diff-up2);
+  --glow: 0.68;
+}
+.diff-up3 {
+  --band: var(--diff-up3);
+  --glow: 0.8;
+}
+.diff-same {
+  --band: var(--diff-same);
+  --glow: 0.6;
+}
+.diff-down1 {
+  --band: var(--diff-down1);
+  --glow: 0.56;
+}
+.diff-down2 {
+  --band: var(--diff-down2);
+  --glow: 0.61;
+}
+.diff-down3 {
+  --band: var(--diff-down3);
+  --glow: 0.75;
+}
+.diff-new {
+  --band: var(--diff-new);
+  --glow: 0.76;
+}
+.diff-gone {
+  --band: var(--diff-gone);
+  --glow: 0.24;
+}
+.icicle .glow-top {
+  stop-color: var(--band);
+  stop-opacity: var(--glow);
+}
+.icicle .glow-end {
+  stop-color: var(--band);
+  stop-opacity: 0;
+}
 .icicle .blk {
   cursor: pointer;
+  transition: filter 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .icicle .blk {
+    transition: none;
+  }
 }
 .icicle .blk:focus {
   outline: none; /* the selection ring below is the focus indicator */
 }
-.icicle .blk > rect:first-child {
-  stroke: var(--bg);
+/* Hover 1.2, not brighter: at 1.3 the down2/down3 glyph-top label ratio drops to 4.04/4.06. */
+.icicle .blk:hover {
+  filter: brightness(1.2);
+}
+/* The glow only on the selected block: a filter on every block would cost too much. */
+.icicle .blk.selected {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--band) 60%, transparent));
+}
+.icicle .blk.selected:hover {
+  filter: brightness(1.2) drop-shadow(0 0 6px color-mix(in srgb, var(--band) 60%, transparent));
+}
+.icicle .tile {
+  fill: var(--tile);
+  stroke: var(--band);
+  stroke-opacity: 0.55;
   stroke-width: 1;
 }
-.icicle .blk > rect.neutral {
-  fill: var(--neutral-fill);
-  stroke: var(--muted);
+.icicle .neutral .tile {
+  stroke-opacity: 1;
 }
-/* Compare fills: blocks and legend swatches; ratios at the --diff-* variables. */
-.diff-up1 {
-  fill: var(--diff-up1);
-}
-.diff-up2 {
-  fill: var(--diff-up2);
-}
-.diff-up3 {
-  fill: var(--diff-up3);
-}
-.diff-down1 {
-  fill: var(--diff-down1);
-}
-.diff-down2 {
-  fill: var(--diff-down2);
-}
-.diff-down3 {
-  fill: var(--diff-down3);
-}
-.diff-new {
-  fill: var(--diff-new);
+.icicle .edge {
+  fill: var(--band);
+  fill-opacity: 0.95;
 }
 .diff-hatch-line {
   stroke: var(--diff-hatch);
@@ -1707,13 +1846,21 @@ button.twisty:focus-visible {
   align-items: center;
   gap: 0.3rem;
 }
+/* Swatch: the band fading to 35%, a 2 px top edge; "gone" adds the hatch. */
 .diff-legend .swatch {
-  width: 14px;
+  --fade: linear-gradient(var(--band), color-mix(in srgb, var(--band) 35%, transparent));
+  display: inline-block;
+  width: 16px;
   height: 14px;
+  border: 1px solid color-mix(in srgb, var(--band) 70%, transparent);
+  border-top: 2px solid var(--band);
+  border-radius: 3px;
+  background: var(--fade), var(--tile);
 }
-.diff-legend rect.neutral {
-  fill: var(--neutral-fill);
-  stroke: var(--muted);
+.diff-legend .swatch.diff-gone {
+  background:
+    repeating-linear-gradient(45deg, var(--diff-hatch) 0 2px, transparent 2px 5px), var(--fade),
+    var(--tile);
 }
 .icicle .dotted {
   stroke: var(--text);
@@ -1721,18 +1868,16 @@ button.twisty:focus-visible {
   stroke-dasharray: 2 3;
 }
 .icicle .lbl {
-  fill: var(--bg);
-  font-size: 12px;
+  fill: var(--text);
+  font-size: 10px;
   pointer-events: none;
 }
-.icicle .lbl.light {
-  fill: var(--text);
-}
-/* Selection: 2.5 px white inset 1 px, plus a 1 px --bg inner line. */
+/* Selection: a 1.5 px white ring just inside the tile edge, plus a 1 px --bg inner line; the
+   label's 8-unit inset keeps it 4.5 units clear of both. */
 .icicle .ring-outer {
   fill: none;
   stroke: #fff;
-  stroke-width: 2.5;
+  stroke-width: 1.5;
   pointer-events: none;
 }
 .icicle .ring-inner {

@@ -168,6 +168,22 @@ describe('Icicle month mode', () => {
     expect(window.location.hash).toBe('#/explore');
   });
 
+  it('an environment block glows in its series colour; the root and "N smaller" do not', async () => {
+    await open('#/explore');
+    const dev = block(/^dev, /);
+    expect(dev.getAttribute('class')).toMatch(/\bseries-[1-8]\b/);
+    expect(dev.querySelector('rect.glow')?.getAttribute('fill')).toMatch(
+      /^url\(#.+series-[1-8]\)$/,
+    );
+    expect(dev.querySelector('rect.edge')).not.toBeNull();
+    for (const neutral of [block(/^Tenant, /), block(/^2 smaller, /)]) {
+      expect(neutral).toHaveClass('neutral');
+      expect(neutral.querySelector('rect.glow')).toBeNull();
+      expect(neutral.querySelector('rect.edge')).toBeNull();
+    }
+    expect(panel().querySelectorAll('linearGradient')).toHaveLength(8);
+  });
+
   it('notes name what is not drawn; the table lists the level only, no "Not drawn" section', async () => {
     await open('#/explore');
     expect(

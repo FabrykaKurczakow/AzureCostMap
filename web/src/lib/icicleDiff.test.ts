@@ -222,22 +222,30 @@ function contrast(x: string, y: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-describe('diverging scale contrast (global.css)', () => {
-  const bg = cssVar('bg');
+describe('diverging scale (global.css)', () => {
   const text = cssVar('text');
-  it.each(DIFF_STEPS)('$text: label ≥ 4.5:1', ({ step, light }) => {
-    const fill =
-      step === 'same' || step === 'gone' ? cssVar('neutral-fill') : cssVar(`diff-${step}`);
-    expect(contrast(fill, light ? text : bg)).toBeGreaterThanOrEqual(4.5);
+  // The label-on-glow ratios themselves are measured in src/styles/contrast.test.ts.
+  it.each(DIFF_STEPS)('$text: a band colour and a glow opacity', ({ step }) => {
+    expect(cssVar(`diff-${step}`)).toMatch(/^#/);
+    const rule = new RegExp(
+      `\\.diff-${step}\\s*\\{\\s*--band:\\s*var\\(--diff-${step}\\);\\s*--glow:\\s*([\\d.]+);`,
+    ).exec(CSS);
+    expect(Number(rule?.[1])).toBeGreaterThan(0);
   });
-  it('the neutral fill carries a ≥ 3:1 outline; the hatch keeps the label ≥ 4.5:1', () => {
-    expect(contrast(cssVar('muted'), bg)).toBeGreaterThanOrEqual(3);
+  it('the hatch keeps the label ≥ 4.5:1', () => {
     expect(contrast(cssVar('diff-hatch'), text)).toBeGreaterThanOrEqual(4.5);
   });
-  it('the fills match the palette', () => {
-    expect(
-      ['up1', 'up2', 'up3', 'down1', 'down2', 'down3', 'new'].map((s) => cssVar(`diff-${s}`)),
-    ).toEqual(['#f5b49a', '#f0845f', '#e8503a', '#9cc4f0', '#5fa2ee', '#3b86e0', '#c9b2f5']);
-    expect(cssVar('neutral-fill')).toBe('#3a4656');
+  it('the bands match the palette', () => {
+    expect(DIFF_STEPS.map((s) => cssVar(`diff-${s.step}`))).toEqual([
+      '#ff1f70',
+      '#ff4a1c',
+      '#ffa31a',
+      '#3d9bff',
+      '#12d1c0',
+      '#b5ec1e',
+      '#2fd34f',
+      '#a855f7',
+      '#64748b',
+    ]);
   });
 });

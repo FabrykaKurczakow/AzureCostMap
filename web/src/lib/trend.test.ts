@@ -149,8 +149,8 @@ describe('fmtDelta', () => {
 });
 
 describe('topRoundedPath', () => {
-  it('rounds the top corners by min(4, w/2, h)', () => {
-    expect(topRoundedPath(10, 20, 24, 100)).toBe('M10,120V24Q10,20 14,20H30Q34,20 34,24V120Z');
+  it('rounds the top corners by min(6, w/2, h)', () => {
+    expect(topRoundedPath(10, 20, 24, 100)).toBe('M10,120V26Q10,20 16,20H28Q34,20 34,26V120Z');
     expect(topRoundedPath(0, 0, 24, 2)).toBe('M0,2V2Q0,0 2,0H22Q24,0 24,2V2Z');
   });
 });
@@ -195,6 +195,24 @@ describe('chartModel', () => {
     // Σ drawn EUR of a bar = its clamped total (test −20 is drawn as 0).
     const nov = m.bars[1]?.parts.reduce((a, p) => a + p.amount, 0);
     expect(nov).toBeCloseTo(14020, 9);
+  });
+
+  it('one segment per drawn environment spans its parts; only the topmost is rounded', () => {
+    for (const b of m.bars) {
+      expect(b.segs.map((s) => s.rounded)).toEqual(b.segs.map((_, k) => k === b.segs.length - 1));
+      for (const s of b.segs) {
+        const own = b.parts.filter((p) => p.slot === s.slot);
+        expect(Math.min(...own.map((p) => p.top))).toBeCloseTo(s.top, 9);
+        expect(Math.max(...own.map((p) => p.top + p.h))).toBeCloseTo(s.top + s.h, 9);
+      }
+      expect(new Set(b.parts.map((p) => p.slot))).toEqual(new Set(b.segs.map((s) => s.slot)));
+    }
+    // Stacked segments sit 2 px apart; the column top stays at the total's y.
+    const nov = m.bars[1]?.segs ?? [];
+    for (let k = 1; k < nov.length; k++) {
+      expect((nov[k - 1]?.top ?? 0) - ((nov[k]?.top ?? 0) + (nov[k]?.h ?? 0))).toBeCloseTo(2, 9);
+    }
+    expect(nov[nov.length - 1]?.top).toBeCloseTo((m.bars[1]?.totalY ?? 0) + 6, 9);
   });
 
   it('a negative environment sum is drawn as 0 (no part for it)', () => {

@@ -71,16 +71,20 @@ export function groupSmall(children: Clamped[], parentWidth: number, share = SMA
   return { kept: children.filter((c) => c.width >= limit), smaller };
 }
 
-/** Rough label fit: ~7 px per character plus padding, and a row tall enough for one line. */
+/** Label inset from the block's left edge; the same space is kept free on the right. */
+export const LABEL_PAD = 8;
+
+/**
+ * Rough label fit for the 10 px font: ~6 px per character plus the padding on both sides (clear
+ * of the selection ring), and a row tall enough for one line.
+ */
 export function labelFits(w: number, h: number, text: string): boolean {
-  return h >= 16 && text.length * 7 + 8 <= w;
+  return h >= 16 && text.length * 6 + 2 * LABEL_PAD <= w;
 }
 
-/** The fill class of a block: its diverging step when it carries a change, else its Trends series. */
+/** The band class of a block: its diverging step when it carries a change, else its Trends series. */
 export function fillClass(b: Block, seriesNames: readonly string[]): string {
-  if (b.diff !== null) {
-    return b.diff.step === 'same' || b.diff.step === 'gone' ? 'neutral' : `diff-${b.diff.step}`;
-  }
+  if (b.diff !== null) return `diff-${b.diff.step}`;
   const slot = b.kind === 'node' ? seriesSlot(seriesNames, b.group) : null;
   return slot === null ? 'neutral' : `series-${slot}`;
 }
