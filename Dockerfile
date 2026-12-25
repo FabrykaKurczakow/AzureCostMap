@@ -1,5 +1,5 @@
 # SPA build. The image has no Node, so `bun --bun` forces bun's runtime.
-FROM oven/bun:1.4.5-alpine AS web
+FROM oven/bun:1.5.0-alpine AS web
 WORKDIR /web
 COPY web/package.json web/bun.lock ./
 RUN bun install --frozen-lockfile
